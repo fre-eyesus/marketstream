@@ -133,7 +133,8 @@ async function main(): Promise<void> {
     });
   });
 
-  startMetricsServer(metrics, 9104, {
+  const metricsPort = Number(process.env.WEBSOCKET_METRICS_PORT ?? 9104);
+  startMetricsServer(metrics, metricsPort, {
     service: "websocket",
     probes: [{ name: "redis", check: () => checkRedis(subscriber) }],
     healthExtras: () => ({ clients: clients.size }),

@@ -8,7 +8,7 @@
     "dev:services": "pnpm --filter @marketstream/ingestion --filter @marketstream/processor --filter @marketstream/api --filter @marketstream/websocket --filter @marketstream/alert-worker --filter @marketstream/simulator --parallel run dev",
     "lint": "pnpm -r --if-present run lint",
     "test": "pnpm -r --if-present run test",
-    "test:integration": "pnpm --filter @marketstream/processor --filter @marketstream/ingestion run test:integration",
+    "test:integration": "pnpm --filter @marketstream/processor --filter @marketstream/ingestion --filter @marketstream/websocket run test:integration",
     "typecheck": "pnpm -r --if-present run typecheck",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
