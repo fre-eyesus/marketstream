@@ -2,17 +2,38 @@
 
 Base URL: `http://localhost:3001`
 
+## Auth-lite
+
+Email-only login for seeded users. Sessions are opaque bearer tokens in Redis.
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST | `/auth/login` | no | `{ "email": "demo@marketstream.local" }` → `{ token, expiresIn, user }` |
+| GET | `/auth/me` | bearer | Current user |
+| POST | `/auth/logout` | bearer | Invalidate token |
+
+Seeded emails: `demo@marketstream.local`, `trader@marketstream.local`.
+
+Send `Authorization: Bearer <token>` on owned routes.
+
+## Public
+
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/health` | Liveness |
+| GET | `/health` | Liveness (`{ ok, service }`) |
 | GET | `/instruments` | Active instruments |
-| GET | `/users` | Users |
-| GET | `/alerts` | Active alert rules (`?all=1` includes disabled) |
-| POST | `/alerts` | Create alert `{ symbol, condition, threshold, userId? }` |
-| DELETE | `/alerts/:id` | Soft-disable an alert rule |
-| GET | `/alerts/triggers?symbol=&limit=` | Recent fired alerts (limit 1–200) |
+| GET | `/users` | Users (demo directory) |
 | GET | `/bars/:symbol?interval=1s&limit=100` | Recent bars (`interval` ∈ 1s,1m,5m,1h; limit 1–500) |
 | GET | `/ticks/last/:symbol` | Last tick from Redis |
+
+## Owned (requires bearer)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/alerts` | Your alert rules (`?all=1` includes disabled) |
+| POST | `/alerts` | Create alert `{ symbol, condition, threshold }` for **you** |
+| DELETE | `/alerts/:id` | Soft-disable **your** alert |
+| GET | `/alerts/triggers?symbol=&limit=` | Your recent fired alerts |
 
 Ingestion (`http://localhost:3003`):
 

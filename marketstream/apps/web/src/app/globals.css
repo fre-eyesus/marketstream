@@ -158,6 +158,18 @@ th {
   color: var(--down);
 }
 
+.auth-panel {
+  margin-top: 0;
+}
+
+.auth-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 .alert-form {
   display: flex;
   flex-wrap: wrap;

@@ -24,6 +24,8 @@ const EnvSchema = z.object({
    * Default 250ms grace after the 1s window.
    */
   BAR_IDLE_GRACE_MS: z.coerce.number().int().nonnegative().default(250),
+  /** Auth-lite bearer token TTL in seconds (default 24h). */
+  AUTH_TOKEN_TTL_SEC: z.coerce.number().int().positive().default(86_400),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema> & {

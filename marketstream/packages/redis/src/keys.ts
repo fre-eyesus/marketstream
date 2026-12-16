@@ -9,6 +9,7 @@ export const RedisKeys = {
   alertRules: () => "alerts:rules",
   alertRulesBySymbol: (symbol: string) => `alerts:rules:${symbol}`,
   alertLastPrice: (symbol: string) => `alert:last-price:${symbol}`,
+  authSession: (token: string) => `auth:session:${token}`,
 } as const;
 
 export const RedisChannels = {
