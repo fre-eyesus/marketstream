@@ -264,6 +264,8 @@ services:
     environment:
       <<: *app-environment
       INGESTION_URL: http://ingestion:3003/ticks
+      SIM_READY_URL: http://ingestion:3003/ready
+      SIM_READY_TIMEOUT_MS: "60000"
       SIM_INTERVAL_MS: "250"
     depends_on:
       ingestion:

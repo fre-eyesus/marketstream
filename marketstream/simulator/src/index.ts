@@ -17,11 +17,35 @@ const prices = new Map<string, number>(
 
 const intervalMs = Number(process.env.SIM_INTERVAL_MS ?? 250);
 const maxRetries = Math.max(0, Number(process.env.SIM_MAX_RETRIES ?? 3));
+const readyTimeoutMs = Math.max(
+  1_000,
+  Number(process.env.SIM_READY_TIMEOUT_MS ?? 60_000)
+);
 const ingestionUrl =
   process.env.INGESTION_URL ?? `http://localhost:${config.INGESTION_PORT}/ticks`;
+const readyUrl =
+  process.env.SIM_READY_URL ??
+  ingestionUrl.replace(/\/ticks\/?$/, "/ready");
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForReady(url: string, timeoutMs: number): Promise<void> {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { ok?: boolean };
+        if (body.ok !== false) return;
+      }
+    } catch {
+      // retry until timeout
+    }
+    await sleep(250);
+  }
+  throw new Error(`Timed out waiting for ingestion ready: ${url}`);
 }
 
 async function postTick(body: string): Promise<Response> {
@@ -65,6 +89,12 @@ async function sendTick(symbol: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  log.info("Simulator waiting for ingestion", {
+    readyUrl,
+    readyTimeoutMs,
+    ingestionUrl,
+  });
+  await waitForReady(readyUrl, readyTimeoutMs);
   log.info("Simulator started", {
     symbols,
     intervalMs,
