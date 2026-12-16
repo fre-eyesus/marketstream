@@ -3,6 +3,7 @@
 Base URL: `http://localhost:3001`
 
 Responses include `X-Request-Id` (echoed from the request header when provided).
+Mutating JSON bodies are capped (~64KB, `API_MAX_BODY_BYTES`); oversized → **413**.
 
 ## Auth-lite
 
