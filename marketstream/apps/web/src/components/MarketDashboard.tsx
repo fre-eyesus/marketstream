@@ -99,6 +99,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
     "Polling /platform/ready…"
   );
   const [tokenCopied, setTokenCopied] = useState(false);
+  const [wsPeers, setWsPeers] = useState<number | null>(null);
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -108,6 +109,30 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
     const saved = window.localStorage.getItem(TOKEN_KEY);
     if (saved) setToken(saved);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const wsHttpUrl = wsUrl.replace(/^ws/i, "http");
+    async function pollWsHealth() {
+      try {
+        const res = await fetch(`${wsHttpUrl}/health`);
+        const body = (await res.json().catch(() => ({}))) as {
+          clients?: number;
+        };
+        if (!cancelled && typeof body.clients === "number") {
+          setWsPeers(body.clients);
+        }
+      } catch {
+        if (!cancelled) setWsPeers(null);
+      }
+    }
+    void pollWsHealth();
+    const timer = window.setInterval(() => void pollWsHealth(), 15_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [wsUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -548,6 +573,12 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
           {connected
             ? "Live stream connected"
             : "Connecting to websocket… (auto-retry)"}
+          {wsPeers !== null && (
+            <span className="meta">
+              {" "}
+              · {wsPeers} peer{wsPeers === 1 ? "" : "s"}
+            </span>
+          )}
         </div>
         <div
           className="status"
