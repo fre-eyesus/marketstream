@@ -63,4 +63,6 @@ curl -s -X POST localhost:3001/auth/login \
   -d '{"email":"demo@marketstream.local"}'
 ```
 
-Use the returned bearer token for `/alerts*`.
+Use the returned bearer token for `/alerts*`. Login is capped at
+`AUTH_MAX_SESSIONS_PER_USER` (default 8; see `/meta.authMaxSessionsPerUser`);
+`pnpm smoke` logs out afterward so repeated runs do not pile demo sessions.

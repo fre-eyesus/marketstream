@@ -70,7 +70,7 @@ API/processor/web Docker images build locally.
 
 ## Remaining (beyond MVP)
 
-- Auth-lite is email-only (no passwords/OAuth); tokens are opaque Redis sessions, not JWTs. `/auth/me` reports `activeSessions` (pruned index count) so operators can spot multi-device demos.
+- Auth-lite is email-only (no passwords/OAuth); tokens are opaque Redis sessions, not JWTs. `/auth/me` reports `activeSessions` (pruned index count) so operators can spot multi-device demos. Login enforces `AUTH_MAX_SESSIONS_PER_USER` (default 8; exposed as `/meta.authMaxSessionsPerUser`) by evicting lowest-TTL sessions after prune — keeps smoke multi-login from unbounded growth.
 - Ingestion may require `INGESTION_API_KEY` / `INGESTION_IP_ALLOWLIST` (both off by default); rejects count as `unauthorized` / `ip_deny`.
 - Single-node Compose is the reference deploy (see [ops-runbook.md](./ops-runbook.md)); no multi-region HA.
 - Alert previous-price advance is still at-least-once (duplicate Kafka alert emits possible if Redis publish succeeds after a crash mid-emit before price commit — DB trigger rows stay unique).

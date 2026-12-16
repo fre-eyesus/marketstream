@@ -76,12 +76,13 @@ paths:
       responses:
         "200":
           description: >
-            Version, auth mode, authTokenTtlSec, platformReadyColdStartGraceSec,
-            platformReadyColdStartRemainingSec, rejectSpikeSilenceCmd, CORS
-            allow/expose headers (includes X-Request-Id), route hints, and
-            optional ingestRejectsByReason when PROMETHEUS_URL can scrape
-            Prometheus. Prefer rejectSpikeSilenceCmd as the canonical mute
-            command for MarketStreamIngestionRejectSpike drills.
+            Version, auth mode, authTokenTtlSec, authMaxSessionsPerUser,
+            platformReadyColdStartGraceSec, platformReadyColdStartRemainingSec,
+            rejectSpikeSilenceCmd, CORS allow/expose headers (includes
+            X-Request-Id), route hints, and optional ingestRejectsByReason when
+            PROMETHEUS_URL can scrape Prometheus. Prefer rejectSpikeSilenceCmd
+            as the canonical mute command for MarketStreamIngestionRejectSpike
+            drills.
           content:
             application/json:
               schema:
@@ -128,7 +129,9 @@ paths:
                     description: Sliding TTL seconds (`AUTH_TOKEN_TTL_SEC`)
                   activeSessions:
                     type: integer
-                    description: Live Redis sessions for this user after pruning expired index members
+                    description: >
+                      Live Redis sessions after prune + AUTH_MAX_SESSIONS_PER_USER
+                      LRU eviction (lowest remaining TTL first)
                   user:
                     $ref: "#/components/schemas/User"
         "400":
@@ -401,6 +404,12 @@ components:
           type: string
         authTokenTtlSec:
           type: integer
+        authMaxSessionsPerUser:
+          type: integer
+          description: >
+            Cap on concurrent Redis sessions per user
+            (`AUTH_MAX_SESSIONS_PER_USER`); login evicts lowest-TTL sessions
+            after pruning expired index members.
         platformReadyColdStartGraceSec:
           type: integer
         platformReadyColdStartRemainingSec:

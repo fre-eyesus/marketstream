@@ -10,6 +10,7 @@
 - Alert last-price edge keys expire; worker refreshes rule cache on an interval
 
 ### Product
+- Auth-lite caps concurrent sessions per user (`AUTH_MAX_SESSIONS_PER_USER`, default 8); login prunes expired index members then evicts lowest-TTL sessions; `/meta.authMaxSessionsPerUser` + dashboard show the cap
 - API `/meta` optionally scrapes Prometheus for `ingestRejectsByReason` (CORS-free; `PROMETHEUS_URL`)
 - API `/meta` always includes `rejectSpikeSilenceCmd` (parity with alert annotation)
 - Dashboard prefers `/meta` ingest reject totals, falls back to ingestion `/health`

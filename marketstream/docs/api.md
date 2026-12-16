@@ -14,11 +14,15 @@ Mutating routes are rate-limited per client IP (`API_RATE_LIMIT_PER_SEC`, defaul
 
 Email-only login for seeded users. Sessions are opaque bearer tokens in Redis
 with a sliding TTL refreshed on authenticated requests (`AUTH_TOKEN_TTL_SEC`).
+Per-user concurrency is capped by `AUTH_MAX_SESSIONS_PER_USER` (default 8): on
+login, expired index members are pruned, then lowest-TTL (least-recently
+touched) sessions are evicted so demo/smoke multi-login cannot inflate
+`activeSessions` unbounded. `/meta` exposes `authMaxSessionsPerUser`.
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| POST | `/auth/login` | no | `{ "email": "demo@marketstream.local" }` → `{ token, expiresIn, activeSessions, user }` |
-| GET | `/auth/me` | bearer | `{ user, expiresIn, activeSessions }` (remaining sliding TTL + live session count) |
+| POST | `/auth/login` | no | `{ "email": "demo@marketstream.local" }` → `{ token, expiresIn, activeSessions, user }` (count after cap enforcement) |
+| GET | `/auth/me` | bearer | `{ user, expiresIn, activeSessions }` (remaining sliding TTL + live session count after prune) |
 | POST | `/auth/logout` | bearer | Invalidate token |
 | POST | `/auth/logout-all` | bearer | Revoke all sessions for the current user |
 
@@ -31,7 +35,7 @@ Send `Authorization: Bearer <token>` on owned routes.
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Liveness (`{ ok, service }`) |
-| GET | `/meta` | Service metadata (version, auth mode, `authTokenTtlSec`, `platformReadyColdStartGraceSec`, `platformReadyColdStartRemainingSec`, `rejectSpikeSilenceCmd`, CORS allow/expose headers, key routes). `rejectSpikeSilenceCmd` is the canonical mute command for `MarketStreamIngestionRejectSpike` (ADR [011](./decisions/011-reject-spike-silence-cmd.md); mirrors the Prometheus `silence_cmd` annotation and dashboard **Copy silence_cmd** / `pnpm meta:silence-cmd`). When `PROMETHEUS_URL` is set, may include CORS-free `ingestRejectsByReason` / `ingestRejectsSource` / `ingestRejectsScrapedAt` from Prometheus. |
+| GET | `/meta` | Service metadata (version, auth mode, `authTokenTtlSec`, `authMaxSessionsPerUser`, `platformReadyColdStartGraceSec`, `platformReadyColdStartRemainingSec`, `rejectSpikeSilenceCmd`, CORS allow/expose headers, key routes). `rejectSpikeSilenceCmd` is the canonical mute command for `MarketStreamIngestionRejectSpike` (ADR [011](./decisions/011-reject-spike-silence-cmd.md); mirrors the Prometheus `silence_cmd` annotation and dashboard **Copy silence_cmd** / `pnpm meta:silence-cmd`). When `PROMETHEUS_URL` is set, may include CORS-free `ingestRejectsByReason` / `ingestRejectsSource` / `ingestRejectsScrapedAt` from Prometheus. |
 | GET | `/openapi.yaml` | OpenAPI 3 stub |
 | GET | `/ready` | Dependency readiness (Postgres, Redis, Kafka); **503** if any probe fails |
 | GET | `/platform/ready` | Aggregates `PLATFORM_READY_URLS` service `/ready` checks; **503** if any fail or unset. Includes `coldStartRemainingSec`. Failed checks do not publish `marketstream_platform_ready=0` during `PLATFORM_READY_COLD_START_GRACE_SEC` (default 120s). |
