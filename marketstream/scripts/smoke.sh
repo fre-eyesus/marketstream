@@ -4,6 +4,7 @@ set -euo pipefail
 API_URL="${API_URL:-http://localhost:3001}"
 INGESTION_URL="${INGESTION_URL:-http://localhost:3003}"
 WS_HTTP_URL="${WS_HTTP_URL:-http://localhost:3002}"
+WS_URL="${WS_URL:-ws://localhost:3002}"
 
 echo "== meta =="
 curl -sf "$API_URL/meta" | tee /dev/stderr | grep -q '"name":"marketstream"'
@@ -23,11 +24,21 @@ echo "== platform ready (informational) =="
 curl -s "$API_URL/platform/ready" || true
 echo
 
+echo "== openapi stub =="
+curl -sf "$API_URL/openapi.yaml" | tee /dev/stderr | grep -q 'Access-Control-Expose-Headers'
+
 echo "== login =="
-TOKEN=$(curl -sf -X POST "$API_URL/auth/login" \
+LOGIN=$(curl -sf -X POST "$API_URL/auth/login" \
   -H 'content-type: application/json' \
-  -d '{"email":"demo@marketstream.local"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+  -d '{"email":"demo@marketstream.local"}')
+TOKEN=$(python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])' <<<"$LOGIN")
+EXPIRES=$(python3 -c 'import sys,json; print(json.load(sys.stdin)["expiresIn"])' <<<"$LOGIN")
 test -n "$TOKEN"
+test "$EXPIRES" -gt 0
+
+echo "== auth/me =="
+curl -sf "$API_URL/auth/me" -H "Authorization: Bearer $TOKEN" \
+  | tee /dev/stderr | grep -q '"expiresIn"'
 
 echo "== instruments =="
 curl -sf "$API_URL/instruments" | tee /dev/stderr | grep -q 'symbol'
@@ -38,5 +49,45 @@ curl -sf -X POST "$INGESTION_URL/ticks" \
   -H 'content-type: application/json' \
   -d "{\"type\":\"tick\",\"symbol\":\"AAPL\",\"price\":190.12,\"volume\":3,\"ts\":\"$NOW\",\"source\":\"smoke\"}" \
   | tee /dev/stderr | grep -q '"accepted":true'
+
+echo "== last tick (best-effort wait) =="
+ok=0
+for _ in $(seq 1 20); do
+  if curl -sf "$API_URL/ticks/last/AAPL" >/dev/null 2>&1; then
+    ok=1
+    break
+  fi
+  sleep 0.25
+done
+if (( ok == 1 )); then
+  curl -sf "$API_URL/ticks/last/AAPL" | tee /dev/stderr | grep -q '"symbol":"AAPL"'
+else
+  echo "last tick not yet visible (processor may be down) — continuing" >&2
+fi
+
+echo "== websocket app ping =="
+node --input-type=module -e "
+const wsUrl = process.env.WS_URL || '$WS_URL';
+const socket = new WebSocket(wsUrl);
+const timer = setTimeout(() => { console.error('ws ping timeout'); process.exit(1); }, 5000);
+socket.addEventListener('open', () => {
+  socket.send(JSON.stringify({ action: 'ping' }));
+});
+socket.addEventListener('message', (ev) => {
+  try {
+    const msg = JSON.parse(String(ev.data));
+    if (msg?.channel === 'system' && msg?.data?.message === 'pong') {
+      clearTimeout(timer);
+      socket.close();
+      process.exit(0);
+    }
+  } catch {}
+});
+socket.addEventListener('error', () => {
+  clearTimeout(timer);
+  console.error('ws connect failed');
+  process.exit(1);
+});
+"
 
 echo "smoke ok"
