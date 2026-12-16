@@ -108,6 +108,42 @@ unset for the safe null receiver.
 
 Gate: `SMOKE_REQUIRE_AM_WEBHOOK=1 pnpm smoke:apps` fails if neither notify URL is set.
 
+### Staging Slack webhook exercise (no secrets in git)
+
+Use a **dedicated staging Incoming Webhook** (or Slack app webhook) that is not
+shared with prod. Keep the URL in the shell / a private env file outside the
+repo — never commit it to `.env.example`, Compose overrides, or ADRs.
+
+```bash
+# 1) Create/rotate a staging-only Slack webhook in your workspace admin UI.
+# 2) Export in this shell only (or source a gitignored file):
+export ALERTMANAGER_SLACK_API_URL='https://hooks.slack.com/services/…'  # staging
+export ALERTMANAGER_SLACK_CHANNEL='#marketstream-staging'             # optional
+unset ALERTMANAGER_WEBHOOK_URL   # Slack native path wins when both are set
+
+# 3) Recreate Alertmanager so the entrypoint re-renders slack_configs:
+pnpm infra:up
+docker compose logs alertmanager 2>&1 | grep -i slack
+
+# 4) Confirm config + fire a test page (Alertmanager UI also works):
+curl -s http://localhost:9093/-/healthy
+amtool alert add MarketStreamStagingDrill \
+  --annotation=summary='staging Slack drill' \
+  --annotation=description='safe to ignore' || true
+# Or open http://localhost:9093 → Silences/Alerts and wait for a real rule,
+# or temporarily lower a rule's `for:` in a private overlay.
+
+# 5) Assert smoke gate sees a notify URL without printing the secret:
+SMOKE_REQUIRE_AM_WEBHOOK=1 pnpm smoke:apps
+
+# 6) Tear down paging when done (back to null receiver):
+unset ALERTMANAGER_SLACK_API_URL ALERTMANAGER_SLACK_CHANNEL
+pnpm infra:up
+```
+
+Do **not** paste webhook URLs into chat logs, PR descriptions, or committed
+docs. Rotate the staging webhook after the drill if it was shared orally.
+
 ### MarketStreamServiceDown
 
 `up == 0` for 2m. Confirm the scrape job target in `infrastructure/prometheus/prometheus.yml`,

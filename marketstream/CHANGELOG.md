@@ -33,6 +33,7 @@
 - `smoke:apps` verifies Prometheus alert rules load and Alertmanager wiring when those services are up
 - Compose Alertmanager (null receiver by default) + optional `ALERTMANAGER_WEBHOOK_URL` Slack/HTTP paging
 - Native Alertmanager `slack_configs` via `ALERTMANAGER_SLACK_API_URL` (+ channel/username)
+- Ops-runbook staging Slack webhook exercise (secrets stay out of git)
 - Prometheus `alerting` + `host.docker.internal:host-gateway`
 - Blackbox exporter probes `/platform/ready`; recording rules `marketstream:platform_ready*` / `scrape_up:ratio`
 - Compose Grafana (`:3005`) with provisioned Platform SLI dashboard (ready ratio, blackbox latency, WS disconnects, ingest rejects)

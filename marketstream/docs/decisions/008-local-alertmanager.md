@@ -28,4 +28,6 @@ a generic HTTP webhook. Both unset keeps the null receiver.
 
 No pages leave the laptop until a notify env is set. Null routing remains the
 safe local default; staging/prod prefer Slack `slack_configs` (or a generic
-webhook / `pagerduty_configs` as needed).
+webhook / `pagerduty_configs` as needed). Staging drills keep the webhook URL
+in shell env / a private file outside git — see
+`docs/ops-runbook.md#staging-slack-webhook-exercise-no-secrets-in-git`.

@@ -75,6 +75,7 @@ API/processor/web Docker images build locally.
 - Single-node Compose is the reference deploy (see [ops-runbook.md](./ops-runbook.md)); no multi-region HA.
 - Alert previous-price advance is still at-least-once (duplicate Kafka alert emits possible if Redis publish succeeds after a crash mid-emit before price commit — DB trigger rows stay unique).
 - Alertmanager defaults to a **null receiver** (UI only); set `ALERTMANAGER_SLACK_API_URL` (native `slack_configs`) or `ALERTMANAGER_WEBHOOK_URL` for paging.
+- Staging Slack drills: export a staging-only webhook, `pnpm infra:up`, then `SMOKE_REQUIRE_AM_WEBHOOK=1 pnpm smoke:apps` — never commit the URL (see ops-runbook).
 - Host-process Prometheus scrapes use `host.docker.internal` (Compose `host-gateway`); compose-profile jobs scrape sibling service DNS and stay down when apps are not running.
 - Blackbox + recording rules cover `/platform/ready` HTTP SLI; Compose Grafana (`:3005`) provisions the Platform SLI dashboard.
 - Prometheus local retention defaults to 15d / 5GB (`PROMETHEUS_RETENTION_*`); optional remote_write overlay via `PROMETHEUS_REMOTE_WRITE_FILE` (credentials stay out of git).
