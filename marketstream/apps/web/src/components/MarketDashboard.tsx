@@ -126,6 +126,9 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [platformHint, setPlatformHint] = useState<string>(
     "Polling /platform/ready…"
   );
+  const [coldStartGraceSec, setColdStartGraceSec] = useState<number | null>(
+    null
+  );
   const [tokenCopied, setTokenCopied] = useState(false);
   const [wsPeers, setWsPeers] = useState<number | null>(null);
 
@@ -165,6 +168,31 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       window.clearInterval(timer);
     };
   }, [wsUrl]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadMeta() {
+      try {
+        const res = await fetch(`${apiUrl}/meta`);
+        const body = (await res.json().catch(() => ({}))) as {
+          platformReadyColdStartGraceSec?: number;
+        };
+        if (
+          !cancelled &&
+          typeof body.platformReadyColdStartGraceSec === "number" &&
+          Number.isFinite(body.platformReadyColdStartGraceSec)
+        ) {
+          setColdStartGraceSec(body.platformReadyColdStartGraceSec);
+        }
+      } catch {
+        /* meta is advisory; platform poll still runs */
+      }
+    }
+    void loadMeta();
+    return () => {
+      cancelled = true;
+    };
+  }, [apiUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -680,6 +708,15 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
             : platformReady === "degraded"
               ? "Platform degraded"
               : "Checking platform…"}
+          {platformReady === "unknown" && coldStartGraceSec !== null && (
+            <span
+              className="meta"
+              title="API suppresses not-ready Prometheus metrics during this window"
+            >
+              {" "}
+              · cold-start grace {coldStartGraceSec}s
+            </span>
+          )}
           {platformReady === "degraded" && (
             <span className="meta"> · {platformHint}</span>
           )}
