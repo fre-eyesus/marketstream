@@ -60,3 +60,17 @@ groups:
           summary: "Platform-ready checks failing at {{ $value }}/s"
           description: "Repeated /platform/ready failures after cold-start grace; inspect dependency /ready probes."
           runbook_url: "docs/ops-runbook.md#marketstreamplatformreadyfailurespike"
+
+      - alert: MarketStreamPlatformReadyProbeDown
+        # Only when an API scrape target is up (apps expected); avoids noise on infra-only bring-up.
+        expr: |
+          marketstream:platform_ready_probe:success == 0
+          and
+          max(up{job=~"api|api-host"}) == 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Blackbox probe of /platform/ready is failing"
+          description: "HTTP SLI probe (job blackbox-platform) has not seen ok:true for 5m while API scrapes are up. Check API and PLATFORM_READY_URLS deps."
+          runbook_url: "docs/ops-runbook.md#marketstreamplatformreadyprobedown"

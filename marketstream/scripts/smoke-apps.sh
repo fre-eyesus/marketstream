@@ -16,6 +16,7 @@ expected=(
   alert-worker
   alertmanager
   api
+  blackbox
   bootstrap
   ingestion
   postgres
@@ -128,6 +129,12 @@ print(sum(len(g.get("rules",[])) for g in groups))
     exit 1
   fi
   echo "prometheus rules loaded: $rule_count"
+  if ! printf '%s' "$rules_json" | grep -q 'marketstream:platform_ready:ratio'; then
+    echo "recording rule marketstream:platform_ready:ratio not loaded — check recording-rules.yml mount" >&2
+    exit 1
+  fi
+  echo "recording rules include platform_ready SLI"
+
   # Confirm Alertmanager is reachable from Prometheus config when AM is up.
   if curl -sf "$AM_URL/-/healthy" >/dev/null 2>&1; then
     echo "alertmanager healthy at $AM_URL"

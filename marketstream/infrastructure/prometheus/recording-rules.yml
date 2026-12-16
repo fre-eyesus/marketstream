@@ -1,0 +1,25 @@
+groups:
+  - name: marketstream_sli
+    interval: 15s
+    rules:
+      # Platform gateway ready gauge (1/0); absent until first settled check after cold start.
+      - record: marketstream:platform_ready:ratio
+        expr: max(marketstream_platform_ready) or vector(0)
+
+      # Fraction of configured scrape jobs that are up (compose + host jobs).
+      - record: marketstream:scrape_up:ratio
+        expr: |
+          (
+            count(up{job=~"ingestion|processor|api|websocket|alert-worker|ingestion-host|processor-host|api-host|websocket-host|alert-worker-host"} == 1)
+            /
+            count(up{job=~"ingestion|processor|api|websocket|alert-worker|ingestion-host|processor-host|api-host|websocket-host|alert-worker-host"})
+          )
+
+      # Blackbox HTTP probe success for platform-ready (when blackbox job is scraped).
+      - record: marketstream:platform_ready_probe:success
+        expr: |
+          max(probe_success{job="blackbox-platform"}) or vector(0)
+
+      - record: marketstream:platform_ready_probe:latency_seconds
+        expr: |
+          max(probe_duration_seconds{job="blackbox-platform"}) or vector(0)

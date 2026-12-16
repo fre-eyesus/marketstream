@@ -30,6 +30,7 @@ Host-process alternative: `pnpm infra:up && pnpm bootstrap && pnpm dev:services`
 | Alert worker | `GET :9105/ready` |
 | Prometheus | `http://localhost:9090` |
 | Alertmanager | `http://localhost:9093` |
+| Blackbox | `http://localhost:9115` |
 
 Failed `/ready` → **503** with per-dependency `ok` / `latencyMs` / `error`.
 
@@ -115,3 +116,10 @@ dependency with `ok: false`. Empty `PLATFORM_READY_URLS` always fails.
 
 Failure counter rate `> 0.2/s` for 5m. Same triage as platform-not-ready; look for flapping
 deps (Redis/Kafka/Postgres) rather than a single cold-start miss.
+
+### MarketStreamPlatformReadyProbeDown
+
+Recording rule `marketstream:platform_ready_probe:success == 0` for 5m (blackbox HTTP probe of
+`/platform/ready`). Confirm blackbox (`:9115`) and Prometheus scrape job `blackbox-platform`;
+then triage like platform-not-ready. Recording rules also expose
+`marketstream:platform_ready:ratio` and `marketstream:scrape_up:ratio`.
