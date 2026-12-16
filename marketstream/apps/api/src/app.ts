@@ -48,6 +48,11 @@ import {
   touchSession,
 } from "./auth.js";
 import { checkApiReady, checkPlatformGatewayReady } from "./ready.js";
+import {
+  attachRequestIdToErrorBody,
+  isWithinColdStartGrace,
+  platformReadyMetricUpdate,
+} from "./request-helpers.js";
 
 const ALLOWED_BAR_INTERVALS = new Set(["1s", "1m", "5m", "1h"]);
 
@@ -91,19 +96,12 @@ function sendJson(
   body: unknown,
   extraHeaders?: Record<string, string>
 ): void {
-  let payload = body;
-  if (
-    status >= 400 &&
-    body &&
-    typeof body === "object" &&
-    !Array.isArray(body) &&
-    !("requestId" in (body as Record<string, unknown>))
-  ) {
-    const rid = res.getHeader("X-Request-Id");
-    if (typeof rid === "string" && rid.length > 0) {
-      payload = { ...(body as Record<string, unknown>), requestId: rid };
-    }
-  }
+  const rid = res.getHeader("X-Request-Id");
+  const payload = attachRequestIdToErrorBody(
+    status,
+    body,
+    typeof rid === "string" ? rid : undefined
+  );
   res.writeHead(status, {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
@@ -270,15 +268,15 @@ export function createApp(
           config.platformReadyUrls
         );
         if (platformMetrics) {
-          const inColdStart =
-            Date.now() - processStartedAt < coldStartGraceMs;
-          if (report.ok) {
-            // Always publish success so scrapers see ready as soon as deps are up.
-            platformMetrics.ready.set({}, 1);
-          } else if (!inColdStart) {
-            // Suppress not-ready gauge + failure counters during cold start
-            // so MarketStreamPlatformNotReady does not fire before first settled poll.
-            platformMetrics.ready.set({}, 0);
+          const inColdStart = isWithinColdStartGrace(
+            processStartedAt,
+            coldStartGraceMs
+          );
+          const update = platformReadyMetricUpdate(report.ok, inColdStart);
+          if (update.ready !== null) {
+            platformMetrics.ready.set({}, update.ready);
+          }
+          if (update.incFailure) {
             platformMetrics.failures.inc({});
           }
         }
