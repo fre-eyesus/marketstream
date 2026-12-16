@@ -26,11 +26,17 @@ const EnvSchema = z.object({
   BAR_IDLE_GRACE_MS: z.coerce.number().int().nonnegative().default(250),
   /** Auth-lite bearer token TTL in seconds (default 24h). */
   AUTH_TOKEN_TTL_SEC: z.coerce.number().int().positive().default(86_400),
+  /**
+   * Comma-separated platform ready targets: `name=url` or bare URL.
+   * Example: `ingestion=http://localhost:3003/ready,processor=http://localhost:9102/ready`
+   */
+  PLATFORM_READY_URLS: z.string().default(""),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema> & {
   kafkaBrokers: string[];
   dotenvPath: string | null;
+  platformReadyUrls: string;
 };
 
 export function loadConfig(
@@ -49,6 +55,7 @@ export function loadConfig(
       .map((b) => b.trim())
       .filter(Boolean),
     dotenvPath,
+    platformReadyUrls: parsed.PLATFORM_READY_URLS,
   };
 }
 

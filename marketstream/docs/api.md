@@ -22,6 +22,7 @@ Send `Authorization: Bearer <token>` on owned routes.
 |--------|------|-------------|
 | GET | `/health` | Liveness (`{ ok, service }`) |
 | GET | `/ready` | Dependency readiness (Postgres, Redis, Kafka); **503** if any probe fails |
+| GET | `/platform/ready` | Aggregates `PLATFORM_READY_URLS` service `/ready` checks; **503** if any fail or unset |
 | GET | `/instruments` | Active instruments |
 | GET | `/users` | Users (demo directory) |
 | GET | `/bars/:symbol?interval=1s&limit=100` | Recent bars (`interval` ∈ 1s,1m,5m,1h; limit 1–500) |
