@@ -16,6 +16,7 @@
     "infra:logs": "docker compose logs -f",
     "apps:up": "docker compose --profile apps up -d --build",
     "apps:up:nobuild": "docker compose --profile apps up -d --no-build",
+    "apps:tag:local": "bash scripts/tag-local-images.sh",
     "apps:down": "docker compose --profile apps down",
     "apps:logs": "docker compose --profile apps logs -f",
     "topics": "tsx scripts/create-topics.ts",

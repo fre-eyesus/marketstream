@@ -10,6 +10,11 @@ echo "== meta =="
 META=$(curl -sf "$API_URL/meta")
 echo "$META" | tee /dev/stderr | grep -q '"name":"marketstream"'
 echo "$META" | grep -q '"platformReadyColdStartGraceSec"'
+# Remaining grace is advisory on older images; require it when present in OpenAPI-era builds.
+if echo "$META" | grep -q '"platformReadyColdStartRemainingSec"'; then
+  echo "$META" | grep -qE '"platformReadyColdStartRemainingSec":[0-9]+'
+  echo "cold-start remaining present"
+fi
 echo "$META" | grep -q 'X-Request-Id'
 
 echo "== request id =="
