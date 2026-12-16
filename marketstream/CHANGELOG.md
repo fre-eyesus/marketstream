@@ -13,6 +13,7 @@
 - API `/meta` optionally scrapes Prometheus for `ingestRejectsByReason` (CORS-free; `PROMETHEUS_URL`)
 - Dashboard prefers `/meta` ingest reject totals, falls back to ingestion `/health`
 - Dashboard deep-links Grafana Platform SLI + Alertmanager silences (`NEXT_PUBLIC_GRAFANA_URL` / `NEXT_PUBLIC_ALERTMANAGER_URL`)
+- Web image bakes `NEXT_PUBLIC_INGESTION_URL` + Grafana/Alertmanager URLs (Compose build args)
 - Grafana Platform SLI: Alertmanager silence + reject-spike runbook links; silence UX panel
 - Auth-lite email sessions with sliding TTL, logout, and logout-all
 - `/auth/me` returns `{ user, expiresIn, activeSessions }`; dashboard shows session countdown + device count

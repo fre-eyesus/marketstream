@@ -185,6 +185,15 @@ if ! grep -q 'NEXT_PUBLIC_GRAFANA_URL' "$ENV_EX" || ! grep -q 'NEXT_PUBLIC_ALERT
   echo ".env.example missing dashboard Grafana/Alertmanager URL comments" >&2
   exit 1
 fi
+WEB_DOCKERFILE="$ROOT/apps/web/Dockerfile"
+if [[ ! -f "$WEB_DOCKERFILE" ]] || ! grep -q 'ARG NEXT_PUBLIC_INGESTION_URL' "$WEB_DOCKERFILE"; then
+  echo "web Dockerfile missing NEXT_PUBLIC_INGESTION_URL build arg" >&2
+  exit 1
+fi
+if ! grep -q 'ARG NEXT_PUBLIC_GRAFANA_URL' "$WEB_DOCKERFILE" || ! grep -q 'ARG NEXT_PUBLIC_ALERTMANAGER_URL' "$WEB_DOCKERFILE"; then
+  echo "web Dockerfile missing Grafana/Alertmanager build args" >&2
+  exit 1
+fi
 echo "dashboard Grafana + Alertmanager deep-links ok"
 
 echo "== host-process PROMETHEUS_URL docs =="
