@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS ticks (
 
 SELECT create_hypertable('ticks', 'ts', if_not_exists => TRUE, migrate_data => TRUE);
 
+CREATE INDEX IF NOT EXISTS idx_ticks_symbol_ts ON ticks (symbol, ts DESC);
+
 CREATE TABLE IF NOT EXISTS bars (
   symbol TEXT NOT NULL,
   interval TEXT NOT NULL,
