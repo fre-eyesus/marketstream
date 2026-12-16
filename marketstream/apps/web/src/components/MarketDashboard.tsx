@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Instrument = {
   symbol: string;
@@ -73,6 +73,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [connected, setConnected] = useState(false);
   const [ticks, setTicks] = useState<Record<string, Tick>>({});
   const [selected, setSelected] = useState(instruments[0]?.symbol ?? "AAPL");
+  const selectedRef = useRef(selected);
   const [bars, setBars] = useState<Bar[]>([]);
   const [recentTicks, setRecentTicks] = useState<Tick[]>([]);
   const [rules, setRules] = useState<AlertRule[]>([]);
@@ -84,6 +85,10 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [platformReady, setPlatformReady] = useState<
     "unknown" | "ready" | "degraded"
   >("unknown");
+
+  useEffect(() => {
+    selectedRef.current = selected;
+  }, [selected]);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(TOKEN_KEY);
@@ -167,6 +172,14 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
           if (msg.channel.includes("ticks") && (msg.data as Tick)?.type === "tick") {
             const tick = msg.data as Tick;
             setTicks((prev) => ({ ...prev, [tick.symbol]: tick }));
+          }
+          if (msg.channel.includes("bars") && (msg.data as Bar)?.type === "bar") {
+            const bar = msg.data as Bar;
+            setBars((prev) => {
+              if (bar.symbol !== selectedRef.current) return prev;
+              const without = prev.filter((row) => row.startTs !== bar.startTs);
+              return [bar, ...without].slice(0, 20);
+            });
           }
           if (
             msg.channel.includes("alerts") &&
