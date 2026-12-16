@@ -38,6 +38,7 @@ import {
   readBearerToken,
   sessionToUser,
   storeSession,
+  touchSession,
 } from "./auth.js";
 import { checkApiReady, checkPlatformGatewayReady } from "./ready.js";
 
@@ -78,7 +79,8 @@ async function refreshAlertCache(
 async function requireUser(
   req: IncomingMessage,
   res: ServerResponse,
-  redis: RedisClient
+  redis: RedisClient,
+  ttlSec: number
 ): Promise<User | null> {
   const token = readBearerToken(req);
   if (!token) {
@@ -90,6 +92,7 @@ async function requireUser(
     sendJson(res, 401, { error: "Invalid or expired session" });
     return null;
   }
+  await touchSession(redis, token, ttlSec);
   return sessionToUser(session);
 }
 
@@ -162,7 +165,7 @@ export function createApp(config: AppConfig): {
       }
 
       if (req.method === "GET" && url.pathname === "/auth/me") {
-        const user = await requireUser(req, res, redis);
+        const user = await requireUser(req, res, redis, tokenTtl);
         if (!user) return;
         sendJson(res, 200, user);
         return;
@@ -193,7 +196,7 @@ export function createApp(config: AppConfig): {
       }
 
       if (req.method === "GET" && url.pathname === "/alerts") {
-        const user = await requireUser(req, res, redis);
+        const user = await requireUser(req, res, redis, tokenTtl);
         if (!user) return;
         const includeInactive = url.searchParams.get("all") === "1";
         sendJson(
@@ -208,7 +211,7 @@ export function createApp(config: AppConfig): {
       }
 
       if (req.method === "GET" && url.pathname === "/alerts/triggers") {
-        const user = await requireUser(req, res, redis);
+        const user = await requireUser(req, res, redis, tokenTtl);
         if (!user) return;
         const symbol = url.searchParams.get("symbol") ?? undefined;
         const limitRaw = Number(url.searchParams.get("limit") ?? 50);
@@ -229,7 +232,7 @@ export function createApp(config: AppConfig): {
       }
 
       if (req.method === "POST" && url.pathname === "/alerts") {
-        const user = await requireUser(req, res, redis);
+        const user = await requireUser(req, res, redis, tokenTtl);
         if (!user) return;
         const body = await readJson(req);
         const parsed = CreateAlertInputSchema.safeParse(body);
@@ -264,7 +267,7 @@ export function createApp(config: AppConfig): {
       }
 
       if (req.method === "DELETE" && url.pathname.startsWith("/alerts/")) {
-        const user = await requireUser(req, res, redis);
+        const user = await requireUser(req, res, redis, tokenTtl);
         if (!user) return;
         const alertId = decodeURIComponent(url.pathname.slice("/alerts/".length));
         if (!alertId || alertId.includes("/")) {

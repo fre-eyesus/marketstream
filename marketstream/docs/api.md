@@ -4,7 +4,8 @@ Base URL: `http://localhost:3001`
 
 ## Auth-lite
 
-Email-only login for seeded users. Sessions are opaque bearer tokens in Redis.
+Email-only login for seeded users. Sessions are opaque bearer tokens in Redis
+with a sliding TTL refreshed on authenticated requests (`AUTH_TOKEN_TTL_SEC`).
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
