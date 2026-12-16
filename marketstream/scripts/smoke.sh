@@ -7,7 +7,20 @@ WS_HTTP_URL="${WS_HTTP_URL:-http://localhost:3002}"
 WS_URL="${WS_URL:-ws://localhost:3002}"
 
 echo "== meta =="
-curl -sf "$API_URL/meta" | tee /dev/stderr | grep -q '"name":"marketstream"'
+META=$(curl -sf "$API_URL/meta")
+echo "$META" | tee /dev/stderr | grep -q '"name":"marketstream"'
+echo "$META" | grep -q '"platformReadyColdStartGraceSec"'
+echo "$META" | grep -q 'X-Request-Id'
+
+echo "== request id =="
+RID="smoke-$(date +%s)"
+HDR=$(curl -sD - -o /dev/null -H "X-Request-Id: $RID" "$API_URL/health")
+echo "$HDR" | grep -qi "^X-Request-Id: *$RID"
+ERR_BODY=$(curl -s -X POST "$API_URL/auth/login" \
+  -H "content-type: application/json" \
+  -H "X-Request-Id: ${RID}-err" \
+  -d '{"email":"missing@marketstream.local"}')
+echo "$ERR_BODY" | tee /dev/stderr | grep -q "\"requestId\":\"${RID}-err\""
 
 echo "== health =="
 curl -sf "$API_URL/health" | tee /dev/stderr | grep -q '"ok":true'
