@@ -1,9 +1,15 @@
 # Example remote_write stanza for long-term metrics retention.
-# Copy the `remote_write:` block into prometheus.yml (or a fragment you merge)
-# when shipping samples to Cortex / Mimir / Thanos / Grafana Cloud / etc.
 #
-# Do not commit real URLs or bearer tokens. Prefer env-specific overrides
-# outside the repo (Compose secrets, k8s Secret, or a private overlay).
+# Preferred (Compose overlay — credentials stay out of git):
+#   1. Copy this file to a path outside the repo (e.g. ~/.config/marketstream/remote-write.yml)
+#   2. Uncomment the `remote_write:` block and fill url + auth
+#   3. export PROMETHEUS_REMOTE_WRITE_FILE=/absolute/path/to/that.yml
+#   4. pnpm infra:up   # prometheus-entrypoint merges the overlay at start
+#
+# Alternatively paste the block into infrastructure/prometheus/remote-write.local.yml
+# (committed stub is comment-only — do not commit secrets there either).
+#
+# Do not commit real URLs or bearer tokens.
 
 # remote_write:
 #   - url: https://prometheus-prod-xx.grafana.net/api/prom/push

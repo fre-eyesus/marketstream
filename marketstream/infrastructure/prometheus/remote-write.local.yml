@@ -1,0 +1,16 @@
+# Optional Prometheus remote_write overlay (merged at container start).
+# Leave this file without a top-level `remote_write:` key for local-only TSDB.
+#
+# For credentials, do NOT edit this committed stub with secrets. Instead:
+#   1. Copy remote-write.example.yml to a path outside the repo
+#   2. Uncomment/fill url + auth
+#   3. export PROMETHEUS_REMOTE_WRITE_FILE=/absolute/path/to/that.yml
+#   4. pnpm infra:up   # recreates prometheus
+#
+# Example (never commit real tokens):
+#
+# remote_write:
+#   - url: https://prometheus-prod-xx.grafana.net/api/prom/push
+#     basic_auth:
+#       username: "<instance-id>"
+#       password: "<api-token>"

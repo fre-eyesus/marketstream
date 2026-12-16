@@ -113,6 +113,21 @@ if [[ ! -f "$RW_EX" ]] || ! grep -q 'remote_write:' "$RW_EX"; then
   exit 1
 fi
 echo "remote-write example ok"
+RW_ENTRY="$ROOT/infrastructure/docker/prometheus-entrypoint.sh"
+RW_LOCAL="$ROOT/infrastructure/prometheus/remote-write.local.yml"
+if [[ ! -x "$RW_ENTRY" ]] || ! grep -q 'remote_write' "$RW_ENTRY"; then
+  echo "prometheus remote_write entrypoint missing or incomplete: $RW_ENTRY" >&2
+  exit 1
+fi
+if [[ ! -f "$RW_LOCAL" ]]; then
+  echo "missing remote-write.local.yml stub at $RW_LOCAL" >&2
+  exit 1
+fi
+if [[ -n "$PROM_COMPOSE" ]] && ! printf '%s' "$PROM_COMPOSE" | grep -q 'remote-write.local.yml'; then
+  echo "prometheus compose missing remote-write overlay mount" >&2
+  exit 1
+fi
+echo "remote-write overlay entrypoint + stub ok"
 
 echo "== Grafana platform SLI dashboard =="
 GF_DASH="$ROOT/infrastructure/grafana/dashboards/platform-sli.json"

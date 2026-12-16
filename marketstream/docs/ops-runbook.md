@@ -169,7 +169,18 @@ marketstream:scrape_up:ratio
 
 Compose Prometheus keeps a local TSDB with defaults
 `PROMETHEUS_RETENTION_TIME=15d` and `PROMETHEUS_RETENTION_SIZE=5GB` (override in
-`.env` before `pnpm infra:up`). For long-term storage, merge the
-`remote_write:` example from
-`infrastructure/prometheus/remote-write.example.yml` into `prometheus.yml`
-(or a private overlay) — do not commit credentials.
+`.env` before `pnpm infra:up`).
+
+For long-term storage, use the optional remote_write overlay (credentials stay
+out of git):
+
+```bash
+cp infrastructure/prometheus/remote-write.example.yml \
+  ~/.config/marketstream/remote-write.yml
+# edit: uncomment remote_write + fill url/auth
+export PROMETHEUS_REMOTE_WRITE_FILE=$HOME/.config/marketstream/remote-write.yml
+pnpm infra:up   # entrypoint merges overlay when remote_write: is present
+```
+
+`infrastructure/prometheus/remote-write.local.yml` is a comment-only stub mounted
+by default. Do not commit tokens into the repo.

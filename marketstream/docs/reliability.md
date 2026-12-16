@@ -76,7 +76,7 @@ API/processor/web Docker images build locally.
 - Alertmanager defaults to a **null receiver** (UI only); set `ALERTMANAGER_SLACK_API_URL` (native `slack_configs`) or `ALERTMANAGER_WEBHOOK_URL` for paging.
 - Host-process Prometheus scrapes use `host.docker.internal` (Compose `host-gateway`); compose-profile jobs scrape sibling service DNS and stay down when apps are not running.
 - Blackbox + recording rules cover `/platform/ready` HTTP SLI; Compose Grafana (`:3005`) provisions the Platform SLI dashboard.
-- Prometheus local retention defaults to 15d / 5GB (`PROMETHEUS_RETENTION_*`); optional remote_write example is documented for long-term stores.
+- Prometheus local retention defaults to 15d / 5GB (`PROMETHEUS_RETENTION_*`); optional remote_write overlay via `PROMETHEUS_REMOTE_WRITE_FILE` (credentials stay out of git).
 - Dashboard countdowns `coldStartRemainingSec` from `/platform/ready` (seeded by `/meta`) while platform status is not ready.
   Serving that field from Compose requires rebuilt `api`/`web` images (scoped
   `docker compose … build api web` — see ops-runbook); avoid full multi-service rebuilds when only these are stale.

@@ -37,6 +37,7 @@
 - Compose Grafana (`:3005`) with provisioned Platform SLI dashboard (ready ratio, blackbox latency)
 - `smoke:apps` checks Grafana health + Platform SLI dashboard when `:3005` is up
 - Prometheus local retention (15d / 5GB defaults) + `remote-write.example.yml` for long-term stores
+- Optional Prometheus `remote_write` overlay via entrypoint + `PROMETHEUS_REMOTE_WRITE_FILE` (secrets out of git)
 - `pnpm apps:up:nobuild` + pinned `image: marketstream-*:local`; `pnpm apps:tag:local` retags older builds
 - `pnpm apps:rebuild:ui` rebuilds/recreates only api+web (cold-start countdown + dashboard)
 - Prometheus alerts for WS disconnect spikes, platform-ready failures, and blackbox probe down
