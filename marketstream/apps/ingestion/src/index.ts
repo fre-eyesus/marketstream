@@ -50,10 +50,20 @@ async function main(): Promise<void> {
   });
 
   const server = http.createServer(async (req, res) => {
+    const started = Date.now();
     const url = new URL(req.url ?? "/", "http://localhost");
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.on("finish", () => {
+      if (url.pathname === "/health" || url.pathname === "/ready") return;
+      log.info("http", {
+        method: req.method,
+        path: url.pathname,
+        status: res.statusCode,
+        durationMs: Date.now() - started,
+      });
+    });
 
     if (req.method === "OPTIONS") {
       res.writeHead(204);
