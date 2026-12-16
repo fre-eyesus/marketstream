@@ -26,6 +26,10 @@ pnpm smoke                                # requires running services
 
 Prefer small, focused commits (one feature or fix each). Do not commit secrets, `.env`, or `*.tsbuildinfo`.
 
+Authorship should be sole: **Fireweld Tesfaye** (`freyesus12@gmail.com`). Do not add `Co-authored-by` trailers for Cursor / Grok Build / `cursoragent`.
+
+This repo uses `.githooks/` (set locally with `git config core.hooksPath .githooks`). The `prepare-commit-msg` hook strips Cursor-related co-author trailers automatically.
+
 ## Docs
 
 Update `docs/api.md`, `docs/reliability.md`, and `CHANGELOG.md` when behavior changes.

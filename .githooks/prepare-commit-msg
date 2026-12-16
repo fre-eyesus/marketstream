@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Strip Cursor / Grok Build co-author trailers so commits stay sole-authored.
+set -euo pipefail
+
+msg_file="${1:-}"
+if [[ -z "$msg_file" || ! -f "$msg_file" ]]; then
+  exit 0
+fi
+
+python3 - "$msg_file" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    lines = f.read().splitlines()
+
+pat = re.compile(r"(?i)^Co-authored-by:\s*.*(cursoragent|cursor|Grok Build)")
+out = [line for line in lines if not pat.match(line)]
+while out and out[-1].strip() == "":
+    out.pop()
+
+with open(path, "w", encoding="utf-8") as f:
+    if out:
+        f.write("\n".join(out) + "\n")
+PY
