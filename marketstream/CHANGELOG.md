@@ -28,6 +28,7 @@
 - Default + seeded symbols include NVDA and META
 
 ### Ops
+- README / `.env.example` host-process `PROMETHEUS_URL=http://localhost:9090` snip for `/meta` rejects
 - `pnpm am:silence` creates/lists/expires Alertmanager silences for drills (no Slack secrets)
 - `smoke:apps` create→expire Alertmanager silence round-trip when AM is up
 - `pnpm obs:recreate` force-recreates Prometheus/Alertmanager/Grafana/blackbox (config mounts only)

@@ -35,7 +35,10 @@ pnpm apps:logs
 pnpm apps:down
 ```
 
-`GET /meta` may include `ingestRejectsByReason` when `PROMETHEUS_URL` is set (Compose default).
+`GET /meta` may include `ingestRejectsByReason` when `PROMETHEUS_URL` is set
+(Compose `api` defaults to `http://prometheus:9090`). For a host-process API with
+Prometheus published on the host, set `PROMETHEUS_URL=http://localhost:9090` in
+`.env` (see `.env.example`); empty disables the scrape.
 
 Images on master are also published to `ghcr.io/<owner>/marketstream/<service>`.
 

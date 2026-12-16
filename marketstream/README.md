@@ -35,6 +35,17 @@ Open [http://localhost:3000](http://localhost:3000).
 Backends load `.env` automatically via `loadConfig()` (shell/CI vars win). Put
 dashboard overrides in `apps/web/.env.local`.
 
+When the API runs as a **host process** (not the Compose `api` service) and you
+want CORS-free ingest reject totals on `GET /meta`, set:
+
+```bash
+# Host-process API → Prometheus on the published Compose port
+PROMETHEUS_URL=http://localhost:9090
+```
+
+Compose already defaults `PROMETHEUS_URL=http://prometheus:9090` inside the
+`api` container. Leave it empty to disable the scrape. See `.env.example`.
+
 Run `pnpm build`, `pnpm typecheck`, and `pnpm test` to verify changes.
 With infra up, run live pipeline checks via `RUN_INTEGRATION=1 pnpm test:integration`.
 See [operating](docs/operating.md), [reliability](docs/reliability.md), [architecture](docs/architecture.md), [CHANGELOG](CHANGELOG.md), and [CONTRIBUTING](../CONTRIBUTING.md).

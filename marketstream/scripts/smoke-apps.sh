@@ -187,6 +187,22 @@ if ! grep -q 'NEXT_PUBLIC_GRAFANA_URL' "$ENV_EX" || ! grep -q 'NEXT_PUBLIC_ALERT
 fi
 echo "dashboard Grafana + Alertmanager deep-links ok"
 
+echo "== host-process PROMETHEUS_URL docs =="
+README="$ROOT/README.md"
+if ! grep -q 'PROMETHEUS_URL=http://localhost:9090' "$ENV_EX"; then
+  echo ".env.example missing host-process PROMETHEUS_URL=http://localhost:9090 snip" >&2
+  exit 1
+fi
+if ! grep -q 'PROMETHEUS_URL=http://localhost:9090' "$README"; then
+  echo "README missing host-process PROMETHEUS_URL snip" >&2
+  exit 1
+fi
+if ! grep -qi 'host-process' "$README"; then
+  echo "README should call out host-process PROMETHEUS_URL vs Compose" >&2
+  exit 1
+fi
+echo "host-process PROMETHEUS_URL docs ok"
+
 RR="$ROOT/infrastructure/prometheus/recording-rules.yml"
 for rule in marketstream:websocket_disconnects:rate5m marketstream:ingestion_rejects:rate5m marketstream:ingestion_rejects_by_reason:rate5m; do
   if ! grep -q "$rule" "$RR"; then
