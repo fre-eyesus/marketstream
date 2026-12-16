@@ -6,10 +6,12 @@ Reference deploy for demos and local staging. Not multi-region HA.
 
 ```bash
 cd marketstream
-pnpm apps:up          # infra + bootstrap + apps + web + simulator
+pnpm apps:up          # infra + bootstrap + apps + web + simulator (builds if needed)
+# When images already exist locally, skip rebuild:
+docker compose --profile apps up -d
 pnpm wait:ready       # poll /platform/ready until ok
 pnpm smoke
-pnpm smoke:apps       # compose profile config + alert runbook anchors (+ live smoke if API up)
+pnpm smoke:apps       # compose profile + runbook anchors + Prometheus rules/AM (+ live if API up)
 SMOKE_APPS_REQUIRE_UP=1 pnpm smoke:apps  # fail if API is not already reachable (no rebuild)
 ```
 
@@ -26,6 +28,7 @@ Host-process alternative: `pnpm infra:up && pnpm bootstrap && pnpm dev:services`
 | Processor | `GET :9102/ready` |
 | Alert worker | `GET :9105/ready` |
 | Prometheus | `http://localhost:9090` |
+| Alertmanager | `http://localhost:9093` |
 
 Failed `/ready` → **503** with per-dependency `ok` / `latencyMs` / `error`.
 
@@ -58,13 +61,17 @@ pnpm apps:down
 ## Alert runbook
 
 Prometheus rules live in `infrastructure/prometheus/alerts.yml`. Each alert annotation
-`runbook_url` points at the anchors below.
+`runbook_url` points at the anchors below. Compose runs Alertmanager
+(`http://localhost:9093`) with a null receiver so firings are visible in the UI
+without external paging; Prometheus `alerting.alertmanagers` targets
+`alertmanager:9093`.
 
 ### MarketStreamServiceDown
 
 `up == 0` for 2m. Confirm the scrape job target in `infrastructure/prometheus/prometheus.yml`,
 then `docker compose ps` / `pnpm apps:logs` for the named service. Host-process mode scrapes
-`host.docker.internal:910x`.
+`host.docker.internal:910x` (Compose sets `extra_hosts: host.docker.internal:host-gateway`
+so Linux Docker resolves the host gateway).
 
 ### MarketStreamIngestionRejectSpike
 
