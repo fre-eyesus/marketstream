@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { REJECT_SPIKE_SILENCE_CMD } from "@/lib/silence-cmd";
 
 type Instrument = {
   symbol: string;
@@ -150,6 +151,8 @@ export function MarketDashboard({
     number | null
   >(null);
   const [tokenCopied, setTokenCopied] = useState(false);
+  const [silenceCmdCopied, setSilenceCmdCopied] = useState(false);
+  const [silenceCmd, setSilenceCmd] = useState(REJECT_SPIKE_SILENCE_CMD);
   const [wsPeers, setWsPeers] = useState<number | null>(null);
   const [ingestRejects, setIngestRejects] = useState<Record<
     string,
@@ -251,6 +254,7 @@ export function MarketDashboard({
         const body = (await res.json().catch(() => ({}))) as {
           platformReadyColdStartGraceSec?: number;
           platformReadyColdStartRemainingSec?: number;
+          rejectSpikeSilenceCmd?: string;
           ingestRejectsByReason?: Record<string, number>;
         };
         if (cancelled) return;
@@ -267,6 +271,12 @@ export function MarketDashboard({
           setColdStartRemainingSec(
             Math.max(0, Math.floor(body.platformReadyColdStartRemainingSec))
           );
+        }
+        if (
+          typeof body.rejectSpikeSilenceCmd === "string" &&
+          body.rejectSpikeSilenceCmd.trim()
+        ) {
+          setSilenceCmd(body.rejectSpikeSilenceCmd.trim());
         }
         if (
           body.ingestRejectsByReason &&
@@ -751,6 +761,16 @@ export function MarketDashboard({
     }
   }
 
+  async function copySilenceCmd() {
+    try {
+      await navigator.clipboard.writeText(silenceCmd);
+      setSilenceCmdCopied(true);
+      window.setTimeout(() => setSilenceCmdCopied(false), 2_000);
+    } catch {
+      setError("Could not copy silence_cmd to clipboard");
+    }
+  }
+
   return (
     <>
       <section className="panel auth-panel">
@@ -925,6 +945,19 @@ export function MarketDashboard({
                 .map(([reason, n]) => `${reason} ${n}`)
                 .join(", ")}
             </span>
+          )}
+          {ingestRejectTotal > 0 && (
+            <>
+              <span className="meta"> · </span>
+              <button
+                type="button"
+                className="linkish"
+                onClick={() => void copySilenceCmd()}
+                title={silenceCmd}
+              >
+                {silenceCmdCopied ? "Copied silence_cmd" : "Copy silence_cmd"}
+              </button>
+            </>
           )}
         </div>
       </div>
