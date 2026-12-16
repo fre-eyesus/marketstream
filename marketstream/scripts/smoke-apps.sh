@@ -316,6 +316,10 @@ if ! grep -q 'silenceCmdFromMeta' "$DASHBOARD" || ! grep -q 'data-silence-source
   echo "MarketDashboard should track whether silence_cmd came from /meta" >&2
   exit 1
 fi
+if ! grep -q 'authTokenTtlSec' "$DASHBOARD"; then
+  echo "MarketDashboard should surface authTokenTtlSec from /meta on login" >&2
+  exit 1
+fi
 if ! grep -q 'ops-links' "$DASHBOARD" || ! grep -A60 'Observability deep links' "$DASHBOARD" | grep -q 'Copy silence_cmd'; then
   echo "MarketDashboard should expose Copy silence_cmd in ops-links (always, not only when rejects > 0)" >&2
   exit 1
@@ -365,6 +369,10 @@ if [[ ! -x "$META_SILENCE_CMD" ]]; then
 fi
 if ! grep -q 'meta:silence-cmd' "$ROOT/package.json"; then
   echo "package.json missing meta:silence-cmd script" >&2
+  exit 1
+fi
+if ! grep -q '^meta-silence-cmd:' "$ROOT/Makefile"; then
+  echo "Makefile missing meta-silence-cmd target" >&2
   exit 1
 fi
 if ! grep -q 'rejectSpikeSilenceCmd' "$META_SILENCE_CMD"; then

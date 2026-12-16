@@ -154,6 +154,7 @@ export function MarketDashboard({
   const [silenceCmdCopied, setSilenceCmdCopied] = useState(false);
   const [silenceCmd, setSilenceCmd] = useState(REJECT_SPIKE_SILENCE_CMD);
   const [silenceCmdFromMeta, setSilenceCmdFromMeta] = useState(false);
+  const [authTokenTtlSec, setAuthTokenTtlSec] = useState<number | null>(null);
   const [wsPeers, setWsPeers] = useState<number | null>(null);
   const [ingestRejects, setIngestRejects] = useState<Record<
     string,
@@ -253,12 +254,20 @@ export function MarketDashboard({
       try {
         const res = await fetch(`${apiUrl}/meta`);
         const body = (await res.json().catch(() => ({}))) as {
+          authTokenTtlSec?: number;
           platformReadyColdStartGraceSec?: number;
           platformReadyColdStartRemainingSec?: number;
           rejectSpikeSilenceCmd?: string;
           ingestRejectsByReason?: Record<string, number>;
         };
         if (cancelled) return;
+        if (
+          typeof body.authTokenTtlSec === "number" &&
+          Number.isFinite(body.authTokenTtlSec) &&
+          body.authTokenTtlSec > 0
+        ) {
+          setAuthTokenTtlSec(Math.floor(body.authTokenTtlSec));
+        }
         if (
           typeof body.platformReadyColdStartGraceSec === "number" &&
           Number.isFinite(body.platformReadyColdStartGraceSec)
@@ -838,6 +847,12 @@ export function MarketDashboard({
             <p className="meta">
               Auth-lite: try demo@marketstream.local,
               trader@marketstream.local, or observer@marketstream.local
+              {authTokenTtlSec !== null && (
+                <>
+                  {" "}
+                  · session TTL {formatExpiresIn(authTokenTtlSec)} (sliding)
+                </>
+              )}
             </p>
             {error && <p className="form-error">{error}</p>}
           </div>
@@ -995,6 +1010,7 @@ export function MarketDashboard({
               : `Shared fallback (API /meta not loaded yet): ${silenceCmd}`
           }
           data-silence-source={silenceCmdFromMeta ? "meta" : "shared"}
+          aria-live="polite"
         >
           {silenceCmdCopied
             ? "Copied silence_cmd"

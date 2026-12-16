@@ -33,7 +33,8 @@
 ### Ops
 - ADR 011: `/meta.rejectSpikeSilenceCmd` is the canonical reject-spike mute; `META_SILENCE_FALLBACK=1` for offline shells
 - Prefer `GET /meta` → `rejectSpikeSilenceCmd` as canonical mute cmd (Grafana + runbook); `pnpm meta:silence-cmd`
-- Dashboard **Copy silence_cmd** always available in ops links (not only when rejects > 0)
+- Dashboard **Copy silence_cmd** always available in ops links (not only when rejects > 0); shows shared vs `/meta` source
+- Login panel shows `authTokenTtlSec` from `/meta`; `make help` lists common ops targets
 - OpenAPI `Meta` schema documents `rejectSpikeSilenceCmd`
 - Scoped rebuild guidance: skip `apps:rebuild:pipeline` unless processor/WS/alert-worker change
 - Dependabot notes nightly `am-silence-drill` + `ingest-gate-drill` after image bumps
