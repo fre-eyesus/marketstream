@@ -166,6 +166,20 @@ if [[ "${SMOKE_REQUIRE_AM_WEBHOOK:-0}" == "1" ]]; then
   echo "Alertmanager notify URL is set (notify profile gate)"
 fi
 
+GRAFANA_URL="${GRAFANA_URL:-http://localhost:3005}"
+echo "== optional Grafana =="
+if curl -sf "$GRAFANA_URL/api/health" >/dev/null 2>&1; then
+  echo "grafana healthy at $GRAFANA_URL"
+  # Anonymous search should list the provisioned Platform SLI dashboard.
+  if curl -sf "$GRAFANA_URL/api/search?query=Platform" | grep -q 'marketstream-platform-sli'; then
+    echo "grafana Platform SLI dashboard visible"
+  else
+    echo "grafana up but Platform SLI dashboard not found yet (provisioning lag?)" >&2
+  fi
+else
+  echo "Grafana not up — skipped UI check"
+fi
+
 echo "== optional Prometheus / Alertmanager =="
 if curl -sf "$PROM_URL/-/healthy" >/dev/null 2>&1; then
   rules_json="$(curl -sf "$PROM_URL/api/v1/rules")"

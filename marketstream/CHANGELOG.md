@@ -35,6 +35,7 @@
 - Prometheus `alerting` + `host.docker.internal:host-gateway`
 - Blackbox exporter probes `/platform/ready`; recording rules `marketstream:platform_ready*` / `scrape_up:ratio`
 - Compose Grafana (`:3005`) with provisioned Platform SLI dashboard (ready ratio, blackbox latency)
+- `smoke:apps` checks Grafana health + Platform SLI dashboard when `:3005` is up
 - Prometheus local retention (15d / 5GB defaults) + `remote-write.example.yml` for long-term stores
 - `pnpm apps:up:nobuild` + pinned `image: marketstream-*:local`; `pnpm apps:tag:local` retags older builds
 - `pnpm apps:rebuild:ui` rebuilds/recreates only api+web (cold-start countdown + dashboard)

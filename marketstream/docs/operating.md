@@ -17,13 +17,15 @@ pnpm --filter @marketstream/web dev
 
 Health:
 - API deps: `curl -s localhost:3001/ready`
-- Platform: `curl -s localhost:3001/platform/ready`
+- Platform: `curl -s localhost:3001/platform/ready` (includes `coldStartRemainingSec`)
 - Metrics: `localhost:9101`–`9105` (`/metrics`, `/health`, `/ready`)
+- Prometheus `9090` · Alertmanager `9093` · Grafana `3005` (Platform SLI) · Blackbox `9115`
 
 ## Docker apps profile
 
 ```bash
-pnpm apps:up      # builds images, bootstraps, starts services + simulator + web
+pnpm apps:up          # builds images, bootstraps, starts services + simulator + web
+pnpm apps:rebuild:ui  # scoped api+web rebuild when only dashboard/meta fields are stale
 pnpm apps:logs
 pnpm apps:down
 ```
