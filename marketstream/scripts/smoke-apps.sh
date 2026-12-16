@@ -265,6 +265,18 @@ if curl -sf "$GRAFANA_URL/api/health" >/dev/null 2>&1; then
   else
     echo "grafana up but Platform SLI dashboard not found yet (provisioning lag?)" >&2
   fi
+  DASH_JSON="$ROOT/infrastructure/grafana/dashboards/platform-sli.json"
+  if [[ -f "$DASH_JSON" ]]; then
+    if ! grep -q 'localhost:9093/#/silences' "$DASH_JSON"; then
+      echo "Platform SLI dashboard missing Alertmanager silences link" >&2
+      exit 1
+    fi
+    if ! grep -q 'Silence UX / runbook' "$DASH_JSON"; then
+      echo "Platform SLI dashboard missing Silence UX panel" >&2
+      exit 1
+    fi
+    echo "grafana Platform SLI silence UX links present"
+  fi
 else
   echo "Grafana not up — skipped UI check"
 fi

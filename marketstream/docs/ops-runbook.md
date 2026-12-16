@@ -205,6 +205,26 @@ so Linux Docker resolves the host gateway).
 Reject rate `> 5/s` for 5m. Inspect ingestion logs for schema failures; if load tests hit
 429s, raise `INGESTION_RATE_LIMIT_PER_SEC` or slow the simulator (`SIM_INTERVAL_MS`).
 
+**Quick links (local Compose):**
+
+| Surface | URL |
+|---------|-----|
+| Grafana Platform SLI (ingest rejects panel) | http://localhost:3005/d/marketstream-platform-sli |
+| Alertmanager silences UI | http://localhost:9093/#/silences |
+| Prometheus alert | http://localhost:9090/alerts |
+| Dashboard reject totals | API `GET /meta` → `ingestRejectsByReason` (CORS-free) or ingestion `/health` |
+
+During a known load drill, mute without changing `alerts.yml`:
+
+```bash
+pnpm am:silence create --alertname MarketStreamIngestionRejectSpike --duration 30m \
+  --comment 'ingest load drill'
+pnpm am:silence list
+```
+
+Grafana’s Platform SLI dashboard links panel also deep-links Alertmanager silences and this
+runbook section.
+
 ### MarketStreamTickDuplicates
 
 Elevated `marketstream_processor_tick_duplicates_total` for 10m. Usually Kafka redelivery

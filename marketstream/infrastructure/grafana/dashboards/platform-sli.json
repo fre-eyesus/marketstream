@@ -4,7 +4,44 @@
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "bolt",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": true,
+      "title": "Alertmanager silences",
+      "tooltip": "Create/expire silences during ingest reject drills",
+      "type": "link",
+      "url": "http://localhost:9093/#/silences"
+    },
+    {
+      "asDropdown": false,
+      "icon": "doc",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": true,
+      "title": "Reject-spike runbook",
+      "tooltip": "MarketStreamIngestionRejectSpike triage + pnpm am:silence",
+      "type": "link",
+      "url": "https://github.com/fre-eyesus/marketstream/blob/master/marketstream/docs/ops-runbook.md#marketstreamingestionrejectspike"
+    },
+    {
+      "asDropdown": false,
+      "icon": "graph",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": true,
+      "title": "Prometheus alerts",
+      "tooltip": "Live Prometheus alert state",
+      "type": "link",
+      "url": "http://localhost:9090/alerts"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
@@ -286,6 +323,17 @@
           "refId": "B"
         }
       ]
+    },
+    {
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 22 },
+      "id": 8,
+      "options": {
+        "code": { "language": "markdown", "showLineNumbers": false, "showMiniMap": false },
+        "content": "## Reject-spike silences\n\nWhen `MarketStreamIngestionRejectSpike` fires during a known load drill:\n\n1. Open **Alertmanager silences** (dashboard link above) or run `pnpm am:silence create --alertname MarketStreamIngestionRejectSpike --duration 30m`.\n2. Triage with the **Reject-spike runbook** link (schema failures vs rate limits).\n3. Confirm totals via API `GET /meta` → `ingestRejectsByReason` (CORS-free) or the ingestion rejects panel above.\n\nExpire with `pnpm am:silence expire <id>` when the drill ends.",
+        "mode": "markdown"
+      },
+      "title": "Silence UX / runbook",
+      "type": "text"
     }
   ],
   "refresh": "15s",
