@@ -13,6 +13,17 @@ echo "$META" | grep -q '"platformReadyColdStartGraceSec"'
 echo "$META" | grep -qE '"platformReadyColdStartRemainingSec":[0-9]+'
 echo "cold-start remaining present"
 echo "$META" | grep -q 'X-Request-Id'
+# Optional Prometheus enrichment (Compose sets PROMETHEUS_URL).
+if echo "$META" | grep -q '"prometheusUrlConfigured":true'; then
+  if echo "$META" | grep -q '"ingestRejectsByReason"'; then
+    echo "$META" | grep -q '"ingestRejectsSource":"prometheus"'
+    echo "meta ingestRejectsByReason present (prometheus)"
+  else
+    echo "prometheusUrlConfigured but ingestRejectsByReason absent (scrape miss — ok if Prom cold)" >&2
+  fi
+else
+  echo "prometheusUrlConfigured=false — skipped meta ingest reject check"
+fi
 
 echo "== request id =="
 RID="smoke-$(date +%s)"

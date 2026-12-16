@@ -47,9 +47,13 @@ pnpm apps:rebuild:simulator  # simulator only
 # docker compose --profile apps build api web
 # docker compose --profile apps up -d --no-build api web
 curl -sf localhost:3001/meta | grep platformReadyColdStartRemainingSec
+# Optional CORS-free ingest reject totals (Compose sets PROMETHEUS_URL=http://prometheus:9090):
+curl -sf localhost:3001/meta | grep ingestRejectsByReason || true
 ```
 
 Host-process alternative: `pnpm infra:up && pnpm bootstrap && pnpm dev:services`.
+For host-process API, set `PROMETHEUS_URL=http://localhost:9090` so `/meta` can scrape
+reject totals without the browser calling ingestion directly.
 
 ## Health map
 
