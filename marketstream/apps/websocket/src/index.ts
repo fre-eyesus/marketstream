@@ -61,7 +61,17 @@ async function main(): Promise<void> {
   );
 
   const server = createServer(async (req, res) => {
+    const started = Date.now();
     const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+    res.on("finish", () => {
+      if (pathname === "/health" || pathname === "/ready") return;
+      log.info("http", {
+        method: req.method,
+        path: pathname,
+        status: res.statusCode,
+        durationMs: Date.now() - started,
+      });
+    });
     if (pathname === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
