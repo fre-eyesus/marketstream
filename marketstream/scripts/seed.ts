@@ -9,6 +9,8 @@ import { createRedisClient, RedisKeys } from "@marketstream/redis";
 import {
   DEMO_USER_EMAIL,
   DEMO_USER_ID,
+  OBSERVER_USER_EMAIL,
+  OBSERVER_USER_ID,
   TRADER_USER_EMAIL,
   TRADER_USER_ID,
   type AlertRule,
@@ -98,6 +100,12 @@ async function main(): Promise<void> {
        VALUES ($1, $2, $3)
        ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, display_name = EXCLUDED.display_name`,
       [TRADER_USER_ID, TRADER_USER_EMAIL, "Second Trader"]
+    );
+    await pool.query(
+      `INSERT INTO users (id, email, display_name)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, display_name = EXCLUDED.display_name`,
+      [OBSERVER_USER_ID, OBSERVER_USER_EMAIL, "Market Observer"]
     );
 
     const alertId = "22222222-2222-2222-2222-222222222222";
