@@ -1,7 +1,9 @@
 import {
+  claimBarTickApply,
   insertBar,
   insertTick,
   mergeLateTickIntoBar,
+  releaseBarTickApply,
   type DbPool,
 } from "@marketstream/database";
 import type { Producer } from "kafkajs";
@@ -16,6 +18,7 @@ import type { Bar, Tick } from "@marketstream/schemas";
 import { DEFAULT_BAR_INTERVAL } from "@marketstream/shared";
 import {
   applyTick,
+  bucketStartMs,
   openBarKey,
   selectIdleBars,
   type OpenBar,
@@ -33,7 +36,7 @@ export interface ProcessorPipelineOptions {
   idleGraceMs?: number;
   onBarEmitted?: (bar: Bar) => void;
   onLateTick?: (tick: Tick) => void;
-  onLateTickDuplicate?: (tick: Tick) => void;
+  onTickDuplicate?: (tick: Tick) => void;
   onTickProcessed?: (tick: Tick) => void;
 }
 
@@ -70,7 +73,7 @@ export function createProcessorPipeline(
     idleGraceMs = 250,
     onBarEmitted,
     onLateTick,
-    onLateTickDuplicate,
+    onTickDuplicate,
     onTickProcessed,
   } = options;
   const openBars = new Map<string, OpenBar>();
@@ -98,16 +101,12 @@ export function createProcessorPipeline(
     bucketStartTs: number
   ): Promise<void> {
     const bucketStartIso = new Date(bucketStartTs).toISOString();
-    const { applied } = await mergeLateTickIntoBar(
+    await mergeLateTickIntoBar(
       db,
       tick,
       DEFAULT_BAR_INTERVAL,
       bucketStartIso
     );
-    if (!applied) {
-      onLateTickDuplicate?.(tick);
-      return;
-    }
     const lastRaw = await redis.get(
       RedisKeys.lastBar(tick.symbol, DEFAULT_BAR_INTERVAL)
     );
@@ -184,23 +183,45 @@ export function createProcessorPipeline(
       await redis.set(RedisKeys.lastTick(tick.symbol), JSON.stringify(tick));
       await publishJson(redis, RedisChannels.ticks, tick);
 
-      const key = openBarKey(tick.symbol, DEFAULT_BAR_INTERVAL);
-      const result = applyTick(openBars.get(key), tick);
+      const tsMs = Date.parse(tick.ts);
+      const bucketStartIso = new Date(bucketStartMs(tsMs)).toISOString();
+      let claimed = false;
+      try {
+        claimed = await claimBarTickApply(
+          db,
+          tick,
+          DEFAULT_BAR_INTERVAL,
+          bucketStartIso
+        );
+        if (!claimed) {
+          onTickDuplicate?.(tick);
+          onTickProcessed?.(tick);
+          return;
+        }
 
-      switch (result.kind) {
-        case "late":
-          await handleLateTick(tick, result.bucketStartTs);
-          break;
-        case "roll":
-          await flushBar(result.previous);
-          openBars.set(key, result.bar);
-          await saveOpenBar(redis, result.bar);
-          break;
-        case "open":
-        case "update":
-          openBars.set(key, result.bar);
-          await saveOpenBar(redis, result.bar);
-          break;
+        const key = openBarKey(tick.symbol, DEFAULT_BAR_INTERVAL);
+        const result = applyTick(openBars.get(key), tick);
+
+        switch (result.kind) {
+          case "late":
+            await handleLateTick(tick, result.bucketStartTs);
+            break;
+          case "roll":
+            await flushBar(result.previous);
+            openBars.set(key, result.bar);
+            await saveOpenBar(redis, result.bar);
+            break;
+          case "open":
+          case "update":
+            openBars.set(key, result.bar);
+            await saveOpenBar(redis, result.bar);
+            break;
+        }
+      } catch (error) {
+        if (claimed) {
+          await releaseBarTickApply(db, tick).catch(() => undefined);
+        }
+        throw error;
       }
 
       onTickProcessed?.(tick);
