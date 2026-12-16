@@ -153,6 +153,21 @@ async function main(): Promise<void> {
   });
   log.info("Alert worker started");
 
+  const refreshMs = Number(process.env.ALERT_RULES_REFRESH_MS ?? 15_000);
+  const refreshTimer = setInterval(() => {
+    void (async () => {
+      try {
+        const rules = await listAlertRules(db);
+        await redis.set(RedisKeys.alertRules(), JSON.stringify(rules));
+        log.debug("Refreshed alert rules cache", { count: rules.length });
+      } catch (error) {
+        log.warn("Alert rules refresh failed", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    })();
+  }, refreshMs);
+
   await runConsumer(consumer, async (payload) => {
     const raw = parseJsonMessage<unknown>(payload);
     if (!raw) return;
@@ -196,6 +211,7 @@ async function main(): Promise<void> {
 
   const shutdown = async () => {
     log.info("Shutting down alert worker");
+    clearInterval(refreshTimer);
     await consumer.disconnect();
     await producer.disconnect();
     await db.end();
