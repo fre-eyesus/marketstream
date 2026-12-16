@@ -4,7 +4,7 @@
 
 ### Pipeline
 - Durable open bars in Redis with idle flush, late-tick merge, and open-bar TTL
-- Last-tick Redis keys expire via `LAST_TICK_TTL_SEC` (default 24h)
+- Last-tick / last-bar Redis keys expire via `LAST_TICK_TTL_SEC` / `LAST_BAR_TTL_SEC` (default 24h)
 - Tick ingest + bar apply claims to survive Kafka redelivery without double volume
 - Alert trigger dedupe on `(alert_id, ts)` with duplicate skip metrics
 - Alert last-price edge keys expire; worker refreshes rule cache on an interval

@@ -48,6 +48,19 @@ export interface ProcessorPipeline {
   flushAll: () => Promise<Bar[]>;
 }
 
+async function setWithOptionalTtl(
+  redis: RedisClient,
+  key: string,
+  value: string,
+  ttlSec: number
+): Promise<void> {
+  if (ttlSec > 0) {
+    await redis.set(key, value, "EX", ttlSec);
+  } else {
+    await redis.set(key, value);
+  }
+}
+
 function toBarEvent(bar: OpenBar): Bar {
   return {
     type: "bar",
@@ -77,6 +90,8 @@ export function createProcessorPipeline(
     onTickProcessed,
   } = options;
   const openBars = new Map<string, OpenBar>();
+  const lastTickTtlSec = Number(process.env.LAST_TICK_TTL_SEC ?? 86_400);
+  const lastBarTtlSec = Number(process.env.LAST_BAR_TTL_SEC ?? 86_400);
 
   async function flushBar(bar: OpenBar): Promise<Bar> {
     const event = toBarEvent(bar);
@@ -85,9 +100,11 @@ export function createProcessorPipeline(
       key: event.symbol,
       value: event,
     });
-    await redis.set(
+    await setWithOptionalTtl(
+      redis,
       RedisKeys.lastBar(event.symbol, event.interval),
-      JSON.stringify(event)
+      JSON.stringify(event),
+      lastBarTtlSec
     );
     await publishJson(redis, RedisChannels.bars, event);
     await clearOpenBar(redis, bar.symbol, bar.interval);
@@ -160,9 +177,11 @@ export function createProcessorPipeline(
         endTs: tick.ts,
       };
     }
-    await redis.set(
+    await setWithOptionalTtl(
+      redis,
       RedisKeys.lastBar(tick.symbol, DEFAULT_BAR_INTERVAL),
-      JSON.stringify(event)
+      JSON.stringify(event),
+      lastBarTtlSec
     );
     await publishJson(redis, RedisChannels.bars, event);
     onLateTick?.(tick);
@@ -180,14 +199,12 @@ export function createProcessorPipeline(
     },
     async processTick(tick: Tick) {
       await insertTick(db, tick);
-      const lastTickTtlSec = Number(process.env.LAST_TICK_TTL_SEC ?? 86_400);
-      const lastTickKey = RedisKeys.lastTick(tick.symbol);
-      const lastTickPayload = JSON.stringify(tick);
-      if (lastTickTtlSec > 0) {
-        await redis.set(lastTickKey, lastTickPayload, "EX", lastTickTtlSec);
-      } else {
-        await redis.set(lastTickKey, lastTickPayload);
-      }
+      await setWithOptionalTtl(
+        redis,
+        RedisKeys.lastTick(tick.symbol),
+        JSON.stringify(tick),
+        lastTickTtlSec
+      );
       await publishJson(redis, RedisChannels.ticks, tick);
 
       const tsMs = Date.parse(tick.ts);

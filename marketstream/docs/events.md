@@ -21,6 +21,6 @@ Delivery is **at-least-once**. Consumers claim work where double-apply would cor
 | `channel:bars` | `Bar` |
 | `channel:alerts` | `AlertTriggered` |
 
-Hot keys: `tick:last:*` (TTL via `LAST_TICK_TTL_SEC`), `bar:last:*`, `bar:open:*` (TTL via `OPEN_BAR_TTL_SEC`), `alert:last-price:*`, `auth:session:*`.
+Hot keys: `tick:last:*` (TTL via `LAST_TICK_TTL_SEC`), `bar:last:*` (TTL via `LAST_BAR_TTL_SEC`), `bar:open:*` (TTL via `OPEN_BAR_TTL_SEC`), `alert:last-price:*`, `auth:session:*`.
 
 Schemas live in `@marketstream/schemas`.

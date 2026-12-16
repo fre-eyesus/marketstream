@@ -10,6 +10,7 @@ x-app-environment: &app-environment
   OPEN_BAR_TTL_SEC: "86400"
   ALERT_LAST_PRICE_TTL_SEC: "86400"
   LAST_TICK_TTL_SEC: "86400"
+  LAST_BAR_TTL_SEC: "86400"
   MARKETSTREAM_SKIP_DOTENV: "1"
 
 x-app-resources: &app-resources
