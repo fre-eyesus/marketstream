@@ -9,6 +9,7 @@
 ## Processor durability
 
 - **Open bars** are persisted in Redis (`bar:open:{symbol}:{interval}` + index) after every update and restored on startup / partition reclaim. Keys expire after `OPEN_BAR_TTL_SEC` (default 24h) to bound memory if a flush is skipped.
+- **Last ticks** (`tick:last:{symbol}`) expire after `LAST_TICK_TTL_SEC` (default 24h) so idle symbols do not pin Redis forever.
 - **Bucket roll**: a newer 1s bucket flushes the previous open bar (DB upsert, Kafka `market.bars`, Redis last-bar + pub/sub), then opens the new bucket.
 - **Late ticks**: ticks whose bucket is older than the current open bar are merged into the closed bar via `mergeLateTickIntoBar` (OHLC merge, additive volume). Kafka is not re-emitted for every late tick.
 - **Tick apply claims**: every bar path (open / update / roll / late) claims once in `bar_tick_applies` via `tickApplyKey`. Redeliveries skip bar mutation; claims are released if processing fails so Kafka retry can succeed.
@@ -40,7 +41,8 @@ idle flush, and DB outage rejection.
 ## Product / E2E additions
 
 - API supports alert create/disable, trigger history, and bar query validation.
-- Dashboard reconnects WebSocket with backoff and can manage alerts live.
+- Dashboard reconnects WebSocket with backoff, sends app-level pings, and can manage alerts live.
+- WebSocket server protocol-pings clients (`WEBSOCKET_PING_INTERVAL_MS`) and terminates missed pongs.
 - Alert triggers dedupe on `(alert_id, ts)` so Kafka retries do not double-insert.
 - HTTP ingestion E2E: `apps/ingestion/src/e2e.integration.test.ts` (spawn ingestion+processor).
 - Auth-lite: email login issues Redis bearer sessions; alert CRUD/triggers are owner-scoped.
