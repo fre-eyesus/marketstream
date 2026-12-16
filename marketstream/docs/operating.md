@@ -1,0 +1,46 @@
+# Operating MarketStream
+
+## Local (host processes)
+
+```bash
+cp .env.example .env
+pnpm install && pnpm build:packages
+pnpm infra:up
+pnpm bootstrap
+pnpm dev:services
+pnpm --filter @marketstream/web dev
+```
+
+Health:
+- API deps: `curl -s localhost:3001/ready`
+- Platform: `curl -s localhost:3001/platform/ready`
+- Metrics: `localhost:9101`–`9105` (`/metrics`, `/health`, `/ready`)
+
+## Docker apps profile
+
+```bash
+pnpm apps:up      # builds images, bootstraps, starts services + simulator + web
+pnpm apps:logs
+pnpm apps:down
+```
+
+Images on master are also published to `ghcr.io/<owner>/marketstream/<service>`.
+
+## Integration tests
+
+```bash
+pnpm infra:up && pnpm bootstrap
+RUN_INTEGRATION=1 pnpm test:integration
+```
+
+Covers processor durability, ingestion→bars e2e, and websocket Redis fan-out.
+
+## Demo auth
+
+```bash
+curl -s -X POST localhost:3001/auth/login \
+  -H 'content-type: application/json' \
+  -d '{"email":"demo@marketstream.local"}'
+```
+
+Use the returned bearer token for `/alerts*`.

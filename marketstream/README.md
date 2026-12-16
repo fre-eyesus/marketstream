@@ -37,7 +37,7 @@ dashboard overrides in `apps/web/.env.local`.
 
 Run `pnpm build`, `pnpm typecheck`, and `pnpm test` to verify changes.
 With infra up, run live pipeline checks via `RUN_INTEGRATION=1 pnpm test:integration`.
-See [reliability notes](docs/reliability.md) for durability behavior and remaining gaps.
+See [operating](docs/operating.md), [reliability](docs/reliability.md), and [architecture](docs/architecture.md).
 
 ## Services
 
