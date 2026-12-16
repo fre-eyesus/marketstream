@@ -42,8 +42,7 @@ Failed `/ready` → **503** with per-dependency `ok` / `latencyMs` / `error`.
 ## Backup / reset (destructive)
 
 ```bash
-pnpm apps:down
-docker volume rm marketstream_postgres_data marketstream_redis_data marketstream_redpanda_data
+pnpm reset:demo   # stops compose, deletes volumes, infra:up + bootstrap
 pnpm apps:up
 ```
 

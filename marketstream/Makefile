@@ -1,4 +1,4 @@
-.PHONY: install build infra-up infra-down apps-up apps-down bootstrap test integration smoke wait-ready typecheck check
+.PHONY: install build infra-up infra-down apps-up apps-down bootstrap test integration smoke wait-ready reset-demo typecheck check
 
 install:
 	pnpm install
@@ -32,6 +32,9 @@ smoke:
 
 wait-ready:
 	pnpm wait:ready
+
+reset-demo:
+	pnpm reset:demo
 
 typecheck:
 	pnpm typecheck
