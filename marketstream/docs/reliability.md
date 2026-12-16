@@ -42,6 +42,10 @@ idle flush, and DB outage rejection.
 - Alert triggers dedupe on `(alert_id, ts)` so Kafka retries do not double-insert.
 - HTTP ingestion E2E: `apps/ingestion/src/e2e.integration.test.ts` (spawn ingestion+processor).
 - Auth-lite: email login issues Redis bearer sessions; alert CRUD/triggers are owner-scoped.
+- Readiness: each service exposes `/ready` (and `/health` liveness). Metrics ports
+  `9101`–`9105` also serve `/health` + `/ready` + `/metrics`. Probes check the
+  deps that service needs (Postgres / Redis / Kafka) with a 2s timeout; failed
+  readiness returns HTTP 503 with per-dependency latency/error.
 
 ```bash
 RUN_INTEGRATION=1 pnpm test:integration
@@ -53,3 +57,4 @@ RUN_INTEGRATION=1 pnpm test:integration
 - Dashboard does not open a raw WebSocket assertion in automated tests (fan-out covered via Redis channels the WS layer uses).
 - Late-tick volume can still inflate under tick redelivery into an already-closed bar.
 - Image publish pipeline is validate-only (`docker.yml`), not a registry push.
+- No aggregated “platform ready” gateway yet (check each service `/ready`).

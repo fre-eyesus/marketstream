@@ -51,7 +51,8 @@ See [reliability notes](docs/reliability.md) for durability behavior and remaini
 | alert-worker | — | Rule evaluation |
 | simulator | — | Synthetic ticks |
 
-Metrics scrape ports: `9101`–`9105`. Prometheus: `9090`.
+Metrics / status ports: `9101`–`9105` (`/metrics`, `/health`, `/ready`). Prometheus: `9090`.
+Check service readiness with `curl -s localhost:3001/ready` (or each service’s `/ready`).
 
 ## Scripts
 

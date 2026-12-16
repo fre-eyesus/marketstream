@@ -1,10 +1,12 @@
 import { loadConfig } from "@marketstream/config";
 import {
+  checkPostgres,
   createPool,
   insertAlertTrigger,
   listAlertRules,
 } from "@marketstream/database";
 import {
+  checkKafka,
   createConsumer,
   createKafkaClient,
   createProducer,
@@ -16,6 +18,7 @@ import {
 import { createLogger } from "@marketstream/logger";
 import { MetricsRegistry, startMetricsServer } from "@marketstream/metrics";
 import {
+  checkRedis,
   createRedisClient,
   publishJson,
   RedisChannels,
@@ -123,7 +126,21 @@ async function main(): Promise<void> {
     topics: [TOPICS.MARKET_TICKS],
   });
 
-  startMetricsServer(metrics, 9105);
+  startMetricsServer(metrics, 9105, {
+    service: "alert-worker",
+    probes: [
+      { name: "postgres", check: () => checkPostgres(db) },
+      { name: "redis", check: () => checkRedis(redis) },
+      {
+        name: "kafka",
+        check: () =>
+          checkKafka({
+            brokers: config.kafkaBrokers,
+            clientId: "marketstream-alert-worker-ready",
+          }),
+      },
+    ],
+  });
   log.info("Alert worker started");
 
   await runConsumer(consumer, async (payload) => {

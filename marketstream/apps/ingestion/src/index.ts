@@ -1,6 +1,7 @@
 import http from "node:http";
 import { loadConfig } from "@marketstream/config";
 import {
+  checkKafka,
   createKafkaClient,
   createProducer,
   sendJson,
@@ -9,6 +10,7 @@ import {
 import { createLogger } from "@marketstream/logger";
 import { MetricsRegistry, startMetricsServer } from "@marketstream/metrics";
 import { TickSchema } from "@marketstream/schemas";
+import { runReadinessChecks } from "@marketstream/shared";
 
 const config = loadConfig();
 const log = createLogger({ service: "ingestion", level: config.LOG_LEVEL });
@@ -28,16 +30,48 @@ async function main(): Promise<void> {
     clientId: "marketstream-ingestion",
   });
   const producer = await createProducer(kafka);
-  startMetricsServer(metrics, 9101);
+  startMetricsServer(metrics, 9101, {
+    service: "ingestion",
+    probes: [
+      {
+        name: "kafka",
+        check: () =>
+          checkKafka({
+            brokers: config.kafkaBrokers,
+            clientId: "marketstream-ingestion-ready",
+          }),
+      },
+    ],
+  });
 
   const server = http.createServer(async (req, res) => {
-    if (req.method === "GET" && req.url === "/health") {
+    const url = new URL(req.url ?? "/", "http://localhost");
+
+    if (req.method === "GET" && url.pathname === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true }));
+      res.end(JSON.stringify({ ok: true, service: "ingestion" }));
       return;
     }
 
-    if (req.method === "POST" && req.url === "/ticks") {
+    if (req.method === "GET" && url.pathname === "/ready") {
+      const report = await runReadinessChecks("ingestion", [
+        {
+          name: "kafka",
+          check: () =>
+            checkKafka({
+              brokers: config.kafkaBrokers,
+              clientId: "marketstream-ingestion-ready",
+            }),
+        },
+      ]);
+      res.writeHead(report.ok ? 200 : 503, {
+        "Content-Type": "application/json",
+      });
+      res.end(JSON.stringify(report));
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/ticks") {
       const chunks: Buffer[] = [];
       for await (const chunk of req) {
         chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));

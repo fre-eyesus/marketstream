@@ -16,5 +16,8 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "dev": "tsc --watch --preserveWatchOutput"
+  },
+  "dependencies": {
+    "@marketstream/shared": "workspace:*"
   }
 }

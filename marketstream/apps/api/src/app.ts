@@ -38,6 +38,7 @@ import {
   sessionToUser,
   storeSession,
 } from "./auth.js";
+import { checkApiReady } from "./ready.js";
 
 const ALLOWED_BAR_INTERVALS = new Set(["1s", "1m", "5m", "1h"]);
 
@@ -113,6 +114,16 @@ export function createApp(config: AppConfig): {
     try {
       if (req.method === "GET" && url.pathname === "/health") {
         sendJson(res, 200, { ok: true, service: "api" });
+        return;
+      }
+
+      if (req.method === "GET" && url.pathname === "/ready") {
+        const report = await checkApiReady({
+          db,
+          redis,
+          kafkaBrokers: config.kafkaBrokers,
+        });
+        sendJson(res, report.ok ? 200 : 503, report);
         return;
       }
 

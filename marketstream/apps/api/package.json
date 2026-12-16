@@ -9,12 +9,15 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/*.test.ts"
   },
+
   "dependencies": {
     "@marketstream/config": "workspace:*",
     "@marketstream/database": "workspace:*",
     "@marketstream/logger": "workspace:*",
     "@marketstream/metrics": "workspace:*",
+    "@marketstream/kafka": "workspace:*",
     "@marketstream/redis": "workspace:*",
-    "@marketstream/schemas": "workspace:*"
+    "@marketstream/schemas": "workspace:*",
+    "@marketstream/shared": "workspace:*"
   }
 }
