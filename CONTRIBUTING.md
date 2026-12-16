@@ -20,6 +20,10 @@ pnpm bootstrap
 pnpm check                                # typecheck + unit tests
 RUN_INTEGRATION=1 pnpm test:integration   # requires infra
 pnpm smoke                                # requires running services
+pnpm smoke:apps                           # compose/config (+ live if API up)
+pnpm smoke:ingest-gate                    # API-key gate hygiene (+ live if up)
+pnpm am:silence                           # Alertmanager drill silences
+pnpm obs:recreate                         # refresh Prom/Grafana/AM mounts
 ```
 
 ## Commits
