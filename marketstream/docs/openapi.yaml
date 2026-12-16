@@ -80,7 +80,12 @@ paths:
             platformReadyColdStartRemainingSec, rejectSpikeSilenceCmd, CORS
             allow/expose headers (includes X-Request-Id), route hints, and
             optional ingestRejectsByReason when PROMETHEUS_URL can scrape
-            Prometheus.
+            Prometheus. Prefer rejectSpikeSilenceCmd as the canonical mute
+            command for MarketStreamIngestionRejectSpike drills.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meta"
   /openapi.yaml:
     get:
       tags: [system]
@@ -381,6 +386,46 @@ components:
       in: header
       name: X-API-Key
   schemas:
+    Meta:
+      type: object
+      required:
+        - service
+        - rejectSpikeSilenceCmd
+      properties:
+        service:
+          type: string
+          example: api
+        version:
+          type: string
+        authMode:
+          type: string
+        authTokenTtlSec:
+          type: integer
+        platformReadyColdStartGraceSec:
+          type: integer
+        platformReadyColdStartRemainingSec:
+          type: integer
+        rejectSpikeSilenceCmd:
+          type: string
+          description: >
+            Canonical Alertmanager mute command for
+            MarketStreamIngestionRejectSpike (parity with Prometheus
+            silence_cmd annotation and dashboard Copy silence_cmd).
+          example: >-
+            pnpm am:silence create --alertname MarketStreamIngestionRejectSpike
+            --duration 30m --comment 'ingest reject drill'
+        prometheusUrlConfigured:
+          type: boolean
+        ingestRejectsByReason:
+          type: object
+          additionalProperties:
+            type: number
+        ingestRejectsSource:
+          type: string
+        ingestRejectsScrapedAt:
+          type: string
+          format: date-time
+
     Tick:
       type: object
       required: [type, symbol, price, volume, ts]
