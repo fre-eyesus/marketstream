@@ -53,11 +53,14 @@ idle flush, and DB outage rejection.
 RUN_INTEGRATION=1 pnpm test:integration
 ```
 
-## Remaining gaps
+## MVP status
+
+Shipped for local/demo operation: durable bars, claim-safe redelivery, auth-lite ownership,
+platform ready, compose apps profile, GHCR publish, WS/processor/ingestion integration tests,
+smoke script, Prometheus alert rules.
+
+## Remaining (beyond MVP)
 
 - Auth-lite is email-only (no passwords/OAuth); tokens are opaque Redis sessions, not JWTs.
-- Compose `--profile apps` builds/runs services locally; GHCR push runs on master via `.github/workflows/docker.yml` (API image build verified locally).
-- Platform gateway: API `GET /platform/ready` aggregates `PLATFORM_READY_URLS`.
-- WebSocket fan-out covered by `apps/websocket/src/fanout.integration.test.ts`.
-- Smoke: `pnpm smoke` (requires running services).
-- Prometheus alert rules live in `infrastructure/prometheus/alerts.yml`.
+- No multi-region / HA runbooks; single-node Compose is the reference deploy.
+- Alert previous-price advance is still at-least-once (duplicate Kafka alert emits possible if Redis publish succeeds after a crash mid-emit before price commit — DB trigger rows stay unique).

@@ -17,3 +17,4 @@
 - GHCR publish workflow; CI integration job on master
 - Ingestion CORS, body size limits, per-IP rate limit
 - `pnpm smoke` / `make smoke` operator checks
+- Prometheus alert rules; API `X-Request-Id` correlation
