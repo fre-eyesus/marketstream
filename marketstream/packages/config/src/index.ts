@@ -35,6 +35,10 @@ const EnvSchema = z.object({
   INGESTION_RATE_LIMIT_PER_SEC: z.coerce.number().int().nonnegative().default(200),
   /** Redis TTL for open-bar keys (seconds). 0 disables expiry. */
   OPEN_BAR_TTL_SEC: z.coerce.number().int().nonnegative().default(86_400),
+  /** Redis TTL for alert last-price edge state (seconds). 0 disables expiry. */
+  ALERT_LAST_PRICE_TTL_SEC: z.coerce.number().int().nonnegative().default(86_400),
+  /** Max API mutating requests per client IP per second (0 disables). */
+  API_RATE_LIMIT_PER_SEC: z.coerce.number().int().nonnegative().default(50),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema> & {
