@@ -35,12 +35,14 @@ export async function storeSession(
     displayName: user.displayName,
     createdAt: user.createdAt,
   };
-  await redis.set(
-    RedisKeys.authSession(token),
-    JSON.stringify(record),
-    "EX",
-    ttlSec
-  );
+  const sessionKey = RedisKeys.authSession(token);
+  const indexKey = RedisKeys.authUserSessions(user.id);
+  await redis
+    .multi()
+    .set(sessionKey, JSON.stringify(record), "EX", ttlSec)
+    .sadd(indexKey, token)
+    .expire(indexKey, ttlSec)
+    .exec();
 }
 
 export async function loadSession(
@@ -60,16 +62,46 @@ export async function loadSession(
 export async function touchSession(
   redis: RedisClient,
   token: string,
-  ttlSec: number
+  ttlSec: number,
+  userId?: string
 ): Promise<void> {
-  await redis.expire(RedisKeys.authSession(token), ttlSec);
+  const multi = redis.multi().expire(RedisKeys.authSession(token), ttlSec);
+  if (userId) {
+    multi.expire(RedisKeys.authUserSessions(userId), ttlSec);
+  }
+  await multi.exec();
 }
 
 export async function clearSession(
   redis: RedisClient,
   token: string
 ): Promise<void> {
-  await redis.del(RedisKeys.authSession(token));
+  const session = await loadSession(redis, token);
+  const multi = redis.multi().del(RedisKeys.authSession(token));
+  if (session) {
+    multi.srem(RedisKeys.authUserSessions(session.userId), token);
+  }
+  await multi.exec();
+}
+
+/** Revoke every indexed session for a user. Returns number of tokens cleared. */
+export async function clearAllSessions(
+  redis: RedisClient,
+  userId: string
+): Promise<number> {
+  const indexKey = RedisKeys.authUserSessions(userId);
+  const tokens = await redis.smembers(indexKey);
+  if (tokens.length === 0) {
+    await redis.del(indexKey);
+    return 0;
+  }
+  const multi = redis.multi();
+  for (const token of tokens) {
+    multi.del(RedisKeys.authSession(token));
+  }
+  multi.del(indexKey);
+  await multi.exec();
+  return tokens.length;
 }
 
 export function sessionToUser(session: SessionRecord): User {

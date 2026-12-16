@@ -34,6 +34,7 @@ import {
 } from "@marketstream/schemas";
 import { createFixedWindowRateLimiter } from "@marketstream/shared";
 import {
+  clearAllSessions,
   clearSession,
   createToken,
   loadSession,
@@ -110,7 +111,7 @@ async function requireUser(
     sendJson(res, 401, { error: "Invalid or expired session" });
     return null;
   }
-  await touchSession(redis, token, ttlSec);
+  await touchSession(redis, token, ttlSec, session.userId);
   return sessionToUser(session);
 }
 
@@ -247,6 +248,14 @@ export function createApp(config: AppConfig): {
         const token = readBearerToken(req);
         if (token) await clearSession(redis, token);
         sendJson(res, 200, { ok: true });
+        return;
+      }
+
+      if (req.method === "POST" && url.pathname === "/auth/logout-all") {
+        const user = await requireUser(req, res, redis, tokenTtl);
+        if (!user) return;
+        const revoked = await clearAllSessions(redis, user.id);
+        sendJson(res, 200, { ok: true, revoked });
         return;
       }
 

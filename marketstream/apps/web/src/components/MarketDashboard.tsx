@@ -296,6 +296,24 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
     }
   }
 
+  async function logoutAll() {
+    setBusy(true);
+    try {
+      if (token) {
+        await fetch(`${apiUrl}/auth/logout-all`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        }).catch(() => undefined);
+      }
+    } finally {
+      window.localStorage.removeItem(TOKEN_KEY);
+      setToken(null);
+      setUser(null);
+      setRules([]);
+      setBusy(false);
+    }
+  }
+
   async function createAlert() {
     if (!token) return;
     setBusy(true);
@@ -372,9 +390,18 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
               Signed in as <strong>{user.displayName}</strong>
               <span className="meta"> · {user.email}</span>
             </div>
-            <button type="button" disabled={busy} onClick={() => void logout()}>
-              Log out
-            </button>
+            <div className="auth-actions">
+              <button type="button" disabled={busy} onClick={() => void logout()}>
+                Log out
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void logoutAll()}
+              >
+                Log out all devices
+              </button>
+            </div>
           </div>
         ) : (
           <div className="alert-form">

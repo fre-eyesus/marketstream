@@ -16,6 +16,7 @@ with a sliding TTL refreshed on authenticated requests (`AUTH_TOKEN_TTL_SEC`).
 | POST | `/auth/login` | no | `{ "email": "demo@marketstream.local" }` → `{ token, expiresIn, user }` |
 | GET | `/auth/me` | bearer | Current user |
 | POST | `/auth/logout` | bearer | Invalidate token |
+| POST | `/auth/logout-all` | bearer | Revoke all sessions for the current user |
 
 Seeded emails: `demo@marketstream.local`, `trader@marketstream.local`, `observer@marketstream.local`.
 
