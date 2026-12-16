@@ -35,8 +35,9 @@ Open [http://localhost:3000](http://localhost:3000).
 Backends load `.env` automatically via `loadConfig()` (shell/CI vars win). Put
 dashboard overrides in `apps/web/.env.local`.
 
-Run `pnpm build`, `pnpm typecheck`, and `pnpm test` to verify changes. See
-[reliability notes](docs/reliability.md) for durability behavior and remaining gaps.
+Run `pnpm build`, `pnpm typecheck`, and `pnpm test` to verify changes.
+With infra up, run live pipeline checks via `RUN_INTEGRATION=1 pnpm test:integration`.
+See [reliability notes](docs/reliability.md) for durability behavior and remaining gaps.
 
 ## Services
 

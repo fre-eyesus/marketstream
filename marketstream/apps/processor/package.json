@@ -7,7 +7,8 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/*.test.ts"
+    "test": "tsx --test src/bar-aggregator.test.ts src/tick-handler.test.ts",
+    "test:integration": "tsx --test src/pipeline.integration.test.ts"
   },
   "dependencies": {
     "@marketstream/config": "workspace:*",
@@ -17,6 +18,7 @@
     "@marketstream/metrics": "workspace:*",
     "@marketstream/redis": "workspace:*",
     "@marketstream/schemas": "workspace:*",
-    "@marketstream/shared": "workspace:*"
+    "@marketstream/shared": "workspace:*",
+    "kafkajs": "^2.2.4"
   }
 }
