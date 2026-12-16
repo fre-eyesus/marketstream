@@ -49,10 +49,26 @@ function readUrl(req: IncomingMessage): URL {
   return new URL(req.url ?? "/", "http://localhost");
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
+class PayloadTooLargeError extends Error {
+  constructor(maxBytes: number) {
+    super(`Payload exceeds ${maxBytes} bytes`);
+    this.name = "PayloadTooLargeError";
+  }
+}
+
+async function readJson(
+  req: IncomingMessage,
+  maxBytes = Number(process.env.API_MAX_BODY_BYTES ?? 64_000)
+): Promise<unknown> {
   const chunks: Buffer[] = [];
+  let total = 0;
   for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    total += buf.length;
+    if (total > maxBytes) {
+      throw new PayloadTooLargeError(maxBytes);
+    }
+    chunks.push(buf);
   }
   if (chunks.length === 0) return {};
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -387,6 +403,10 @@ export function createApp(config: AppConfig): {
 
       sendJson(res, 404, { error: "Not found" });
     } catch (error) {
+      if (error instanceof PayloadTooLargeError) {
+        sendJson(res, 413, { error: error.message, requestId });
+        return;
+      }
       log.error("API request failed", {
         requestId,
         path: url.pathname,
