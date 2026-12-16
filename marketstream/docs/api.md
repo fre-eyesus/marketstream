@@ -2,6 +2,8 @@
 
 Base URL: `http://localhost:3001`
 
+Responses include `X-Request-Id` (echoed from the request header when provided).
+
 ## Auth-lite
 
 Email-only login for seeded users. Sessions are opaque bearer tokens in Redis

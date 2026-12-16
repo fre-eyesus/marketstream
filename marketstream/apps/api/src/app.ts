@@ -109,6 +109,12 @@ export function createApp(config: AppConfig): {
   const tokenTtl = config.AUTH_TOKEN_TTL_SEC;
 
   const server = createServer(async (req, res) => {
+    const requestId =
+      (typeof req.headers["x-request-id"] === "string" &&
+        req.headers["x-request-id"]) ||
+      randomUUID();
+    res.setHeader("X-Request-Id", requestId);
+
     if (req.method === "OPTIONS") {
       sendJson(res, 204, {});
       return;
@@ -370,10 +376,11 @@ export function createApp(config: AppConfig): {
       sendJson(res, 404, { error: "Not found" });
     } catch (error) {
       log.error("API request failed", {
+        requestId,
         path: url.pathname,
         error: error instanceof Error ? error.message : String(error),
       });
-      sendJson(res, 500, { error: "Internal server error" });
+      sendJson(res, 500, { error: "Internal server error", requestId });
     }
   });
 
