@@ -88,5 +88,10 @@ API/processor/web Docker images build locally.
   drills with `pnpm am:silence` / `pnpm drill:ingest-gate` without committing secrets.
 - Web dashboard deep-links Grafana SLI, Alertmanager silences, and Prometheus alerts;
   `MarketStreamIngestionRejectSpike` exposes a Prometheus `silence_cmd` annotation.
+- When ingest reject totals are > 0, the dashboard offers **Copy silence_cmd** (same
+  string as the alert annotation / `pnpm am:silence create …`; prefers
+  `GET /meta` → `rejectSpikeSilenceCmd` when present).
+- Nightly ops also runs `pnpm drill:am-silence` against ephemeral Alertmanager
+  (create→expire; no Slack secrets).
 - Host-process API needs `PROMETHEUS_URL=http://localhost:9090` for `/meta`
   `ingestRejectsByReason` (Compose api defaults to `http://prometheus:9090`).

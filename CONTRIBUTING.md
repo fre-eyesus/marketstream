@@ -25,12 +25,14 @@ pnpm smoke:ingest-gate                    # API-key gate hygiene (+ live if up)
 pnpm drill:ingest-gate                    # disposable-key live gate-on drill (Compose)
 DRILL_SKIP_SIMULATOR=1 pnpm drill:ingest-gate  # ingestion-only (matches nightly CI)
 pnpm am:silence                           # Alertmanager drill silences
+pnpm drill:am-silence                     # create→expire silence against live AM
 pnpm obs:recreate                         # refresh Prom/Grafana/AM mounts
 ```
 
-Nightly ops (`.github/workflows/nightly-ops.yml`) runs static smoke helpers plus an
-ephemeral Compose ingest-gate drill (`DRILL_SKIP_SIMULATOR=1`). Trigger manually via
-`workflow_dispatch` when iterating on gate/drill scripts.
+Nightly ops (`.github/workflows/nightly-ops.yml`) runs static smoke helpers plus
+ephemeral Compose drills: Alertmanager `drill:am-silence` and ingest-gate
+(`DRILL_SKIP_SIMULATOR=1`). Trigger manually via `workflow_dispatch` when iterating
+on gate/drill scripts.
 
 ## Commits
 

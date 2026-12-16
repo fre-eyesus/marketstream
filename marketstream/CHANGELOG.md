@@ -11,7 +11,9 @@
 
 ### Product
 - API `/meta` optionally scrapes Prometheus for `ingestRejectsByReason` (CORS-free; `PROMETHEUS_URL`)
+- API `/meta` always includes `rejectSpikeSilenceCmd` (parity with alert annotation)
 - Dashboard prefers `/meta` ingest reject totals, falls back to ingestion `/health`
+- Dashboard copies reject-spike `silence_cmd` when ingest rejects > 0 (parity with alerts.yml)
 - Dashboard deep-links Grafana Platform SLI, Alertmanager silences, and Prometheus alerts
 - Web image bakes `NEXT_PUBLIC_INGESTION_URL` + Grafana/Alertmanager URLs (Compose build args)
 - Grafana Platform SLI: Alertmanager silence + reject-spike runbook links; silence UX panel
@@ -31,6 +33,8 @@
 ### Ops
 - README / `.env.example` host-process `PROMETHEUS_URL=http://localhost:9090` snip for `/meta` rejects
 - Reject-spike alert exposes Prometheus `silence_cmd` → `pnpm am:silence create …`
+- `pnpm drill:am-silence` create→expire round-trip against live Alertmanager
+- Nightly CI `drill:am-silence` against ephemeral Alertmanager + `drill:ingest-gate` (Compose)
 - Nightly CI `drill:ingest-gate` against ephemeral Compose (tools+ingestion only; `DRILL_SKIP_SIMULATOR=1`)
 - `pnpm am:silence` creates/lists/expires Alertmanager silences for drills (no Slack secrets)
 - `smoke:apps` create→expire Alertmanager silence round-trip when AM is up

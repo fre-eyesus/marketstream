@@ -231,12 +231,19 @@ Reject rate `> 5/s` for 5m. Inspect ingestion logs for schema failures; if load 
 | Dashboard reject totals | API `GET /meta` → `ingestRejectsByReason` (CORS-free) or ingestion `/health` |
 
 During a known load drill, mute without changing `alerts.yml`. The Prometheus alert
-UI surfaces the same command via the `silence_cmd` annotation:
+UI surfaces the same command via the `silence_cmd` annotation; the web dashboard also
+offers **Copy silence_cmd** when ingest reject totals are greater than zero:
 
 ```bash
 pnpm am:silence create --alertname MarketStreamIngestionRejectSpike --duration 30m \
   --comment 'ingest reject drill'
 pnpm am:silence list
+```
+
+Quick create→expire hygiene (local or CI):
+
+```bash
+pnpm drill:am-silence
 ```
 
 Grafana’s Platform SLI dashboard links panel also deep-links Alertmanager silences and this

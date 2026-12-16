@@ -1,6 +1,6 @@
 # Operating MarketStream
 
-Common Make targets (from `marketstream/`): `make infra-up`, `make bootstrap`, `make apps-up`, `make integration`, `make smoke`, `make drill-ingest-gate`, `make obs-recreate`.
+Common Make targets (from `marketstream/`): `make infra-up`, `make bootstrap`, `make apps-up`, `make integration`, `make smoke`, `make drill-ingest-gate`, `make drill-am-silence`, `make obs-recreate`.
 
 Failure triage: [ops-runbook.md](./ops-runbook.md).
 
@@ -31,6 +31,7 @@ pnpm apps:rebuild:pipeline   # ingestion+processor+websocket+alert-worker
 pnpm apps:rebuild:simulator  # simulator only
 pnpm drill:ingest-gate       # disposable INGESTION_API_KEY live gate-on drill (no secrets in git)
 # DRILL_SKIP_SIMULATOR=1 pnpm drill:ingest-gate   # ingestion-only (CI nightly / lighter)
+pnpm drill:am-silence        # Alertmanager silence create→expire (no Slack secrets)
 pnpm obs:recreate            # force-recreate Prometheus/Alertmanager/Grafana/blackbox
 pnpm apps:logs
 pnpm apps:down

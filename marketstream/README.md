@@ -71,6 +71,7 @@ Check service readiness with `curl -s localhost:3001/ready`, or the whole stack 
 - `pnpm apps:up` / `apps:down` — build and run all app containers (`--profile apps`), including bootstrap (topics/migrate/seed)
 - `pnpm apps:rebuild:ui` — rebuild/recreate only api + web (dashboard / cold-start fields)
 - `pnpm apps:rebuild:ingestion` / `apps:rebuild:pipeline` / `apps:rebuild:simulator` — scoped rebuilds without full `apps:up`
+- `pnpm drill:am-silence` — Alertmanager silence create→expire hygiene (no Slack secrets)
 - `pnpm topics` — create Kafka topics
 - `pnpm migrate` — Timescale schema
 - `pnpm seed` — demo instruments/user/alert
