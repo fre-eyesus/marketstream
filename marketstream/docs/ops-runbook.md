@@ -228,11 +228,12 @@ Reject rate `> 5/s` for 5m. Inspect ingestion logs for schema failures; if load 
 | Prometheus alert | http://localhost:9090/alerts |
 | Dashboard reject totals | API `GET /meta` → `ingestRejectsByReason` (CORS-free) or ingestion `/health` |
 
-During a known load drill, mute without changing `alerts.yml`:
+During a known load drill, mute without changing `alerts.yml`. The Prometheus alert
+UI surfaces the same command via the `silence_cmd` annotation:
 
 ```bash
 pnpm am:silence create --alertname MarketStreamIngestionRejectSpike --duration 30m \
-  --comment 'ingest load drill'
+  --comment 'ingest reject drill'
 pnpm am:silence list
 ```
 

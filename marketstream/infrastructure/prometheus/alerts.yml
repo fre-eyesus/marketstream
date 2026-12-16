@@ -18,7 +18,8 @@ groups:
           severity: warning
         annotations:
           summary: "Ingestion is rejecting ticks at {{ $value }}/s"
-          description: "Elevated reject rate usually means malformed payloads or rate limiting. Mute a drill with `pnpm am:silence create --alertname MarketStreamIngestionRejectSpike` (see runbook); Grafana Platform SLI links Alertmanager silences."
+          description: "Elevated reject rate usually means malformed payloads or rate limiting. Mute a drill with the silence_cmd below (see runbook); Grafana Platform SLI links Alertmanager silences."
+          silence_cmd: "pnpm am:silence create --alertname MarketStreamIngestionRejectSpike --duration 30m --comment 'ingest reject drill'"
           runbook_url: "docs/ops-runbook.md#marketstreamingestionrejectspike"
 
       - alert: MarketStreamTickDuplicates

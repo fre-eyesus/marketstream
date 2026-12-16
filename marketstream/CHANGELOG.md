@@ -29,6 +29,7 @@
 
 ### Ops
 - README / `.env.example` host-process `PROMETHEUS_URL=http://localhost:9090` snip for `/meta` rejects
+- Reject-spike alert exposes Prometheus `silence_cmd` → `pnpm am:silence create …`
 - `pnpm am:silence` creates/lists/expires Alertmanager silences for drills (no Slack secrets)
 - `smoke:apps` create→expire Alertmanager silence round-trip when AM is up
 - `pnpm obs:recreate` force-recreates Prometheus/Alertmanager/Grafana/blackbox (config mounts only)

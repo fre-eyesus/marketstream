@@ -244,6 +244,17 @@ if ! grep -q 'ALERTMANAGER_SLACK_API_URL' "$AM_ENTRY"; then
 fi
 echo "webhook + slack templates + entrypoint ok"
 
+echo "== reject-spike silence_cmd annotation =="
+if ! grep -A20 'alert: MarketStreamIngestionRejectSpike' "$ALERTS" | grep -q 'silence_cmd:'; then
+  echo "MarketStreamIngestionRejectSpike missing silence_cmd annotation" >&2
+  exit 1
+fi
+if ! grep -A20 'alert: MarketStreamIngestionRejectSpike' "$ALERTS" | grep -q 'am:silence create'; then
+  echo "silence_cmd should reference pnpm am:silence create" >&2
+  exit 1
+fi
+echo "reject-spike silence_cmd ok"
+
 echo "== Alertmanager silence helper =="
 AM_SILENCE="$ROOT/scripts/am-silence.sh"
 if [[ ! -x "$AM_SILENCE" ]]; then
