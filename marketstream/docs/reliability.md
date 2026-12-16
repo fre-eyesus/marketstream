@@ -86,3 +86,7 @@ API/processor/web Docker images build locally.
   ingestion `/health` so the browser stays CORS-free (see ADR 010).
 - Grafana Platform SLI links Alertmanager silences + reject-spike runbook; mute
   drills with `pnpm am:silence` / `pnpm drill:ingest-gate` without committing secrets.
+- Web dashboard deep-links Grafana SLI, Alertmanager silences, and Prometheus alerts;
+  `MarketStreamIngestionRejectSpike` exposes a Prometheus `silence_cmd` annotation.
+- Host-process API needs `PROMETHEUS_URL=http://localhost:9090` for `/meta`
+  `ingestRejectsByReason` (Compose api defaults to `http://prometheus:9090`).
