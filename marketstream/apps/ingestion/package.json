@@ -6,13 +6,17 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:integration": "tsx --test src/e2e.integration.test.ts"
   },
   "dependencies": {
     "@marketstream/config": "workspace:*",
+    "@marketstream/database": "workspace:*",
     "@marketstream/kafka": "workspace:*",
     "@marketstream/logger": "workspace:*",
     "@marketstream/metrics": "workspace:*",
-    "@marketstream/schemas": "workspace:*"
+    "@marketstream/redis": "workspace:*",
+    "@marketstream/schemas": "workspace:*",
+    "kafkajs": "^2.2.4"
   }
 }

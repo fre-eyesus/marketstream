@@ -76,7 +76,7 @@ async function emitAlert(
   producer: Awaited<ReturnType<typeof createProducer>>,
   redis: RedisClient
 ): Promise<void> {
-  await insertAlertTrigger(db, {
+  const inserted = await insertAlertTrigger(db, {
     alertId: event.alertId,
     userId: event.userId,
     symbol: event.symbol,
@@ -85,6 +85,13 @@ async function emitAlert(
     price: event.price,
     ts: event.ts,
   });
+  if (!inserted) {
+    log.debug("Skipping duplicate alert trigger", {
+      alertId: event.alertId,
+      ts: event.ts,
+    });
+    return;
+  }
   await sendJson(producer, TOPICS.ALERTS, {
     key: event.symbol,
     value: event,

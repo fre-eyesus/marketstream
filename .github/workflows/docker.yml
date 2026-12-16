@@ -1,0 +1,33 @@
+name: docker
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - "marketstream/apps/**/Dockerfile"
+      - "marketstream/docker-compose.yml"
+      - ".github/workflows/docker.yml"
+  pull_request:
+    paths:
+      - "marketstream/apps/**/Dockerfile"
+      - "marketstream/docker-compose.yml"
+      - ".github/workflows/docker.yml"
+
+jobs:
+  dockerfiles:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: marketstream
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Dockerfiles exist
+        run: |
+          test -f apps/api/Dockerfile
+          test -f apps/ingestion/Dockerfile
+          test -f apps/processor/Dockerfile
+          test -f apps/websocket/Dockerfile
+          test -f apps/alert-worker/Dockerfile
+          test -f docker-compose.yml
+      - name: Compose config
+        run: docker compose config --quiet

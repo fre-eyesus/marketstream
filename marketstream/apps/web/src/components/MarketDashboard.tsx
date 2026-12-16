@@ -29,6 +29,26 @@ type Bar = {
   endTs: string;
 };
 
+type AlertRule = {
+  id: string;
+  userId: string;
+  symbol: string;
+  condition: "above" | "below" | "crosses";
+  threshold: number;
+  active: boolean;
+  createdAt: string;
+};
+
+type AlertEvent = {
+  type: "alert.triggered";
+  alertId: string;
+  symbol: string;
+  condition: string;
+  threshold: number;
+  price: number;
+  ts: string;
+};
+
 type Props = {
   instruments: Instrument[];
   apiUrl: string;
@@ -40,35 +60,71 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [ticks, setTicks] = useState<Record<string, Tick>>({});
   const [selected, setSelected] = useState(instruments[0]?.symbol ?? "AAPL");
   const [bars, setBars] = useState<Bar[]>([]);
+  const [rules, setRules] = useState<AlertRule[]>([]);
+  const [liveAlerts, setLiveAlerts] = useState<AlertEvent[]>([]);
+  const [condition, setCondition] = useState<AlertRule["condition"]>("above");
+  const [threshold, setThreshold] = useState("190");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const socket = new WebSocket(wsUrl);
-    socket.onopen = () => {
-      setConnected(true);
-      socket.send(JSON.stringify({ action: "subscribe_all" }));
-    };
-    socket.onclose = () => setConnected(false);
-    socket.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(String(event.data)) as {
-          channel: string;
-          data: Tick | Bar;
-        };
-        if (msg.channel.includes("ticks") && msg.data?.type === "tick") {
-          setTicks((prev) => ({ ...prev, [msg.data.symbol]: msg.data as Tick }));
+    let socket: WebSocket | null = null;
+    let closed = false;
+    let retryMs = 500;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const connect = () => {
+      if (closed) return;
+      socket = new WebSocket(wsUrl);
+      socket.onopen = () => {
+        setConnected(true);
+        retryMs = 500;
+        socket?.send(JSON.stringify({ action: "subscribe_all" }));
+      };
+      socket.onclose = () => {
+        setConnected(false);
+        if (closed) return;
+        retryTimer = setTimeout(connect, retryMs);
+        retryMs = Math.min(retryMs * 2, 8000);
+      };
+      socket.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(String(event.data)) as {
+            channel: string;
+            data: Tick | Bar | AlertEvent;
+          };
+          if (msg.channel.includes("ticks") && (msg.data as Tick)?.type === "tick") {
+            const tick = msg.data as Tick;
+            setTicks((prev) => ({ ...prev, [tick.symbol]: tick }));
+          }
+          if (
+            msg.channel.includes("alerts") &&
+            (msg.data as AlertEvent)?.type === "alert.triggered"
+          ) {
+            const alert = msg.data as AlertEvent;
+            setLiveAlerts((prev) => [alert, ...prev].slice(0, 20));
+          }
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
-      }
+      };
     };
-    return () => socket.close();
+
+    connect();
+    return () => {
+      closed = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      socket?.close();
+    };
   }, [wsUrl]);
 
   useEffect(() => {
     let cancelled = false;
     async function loadBars() {
       try {
-        const res = await fetch(`${apiUrl}/bars/${selected}?interval=1s&limit=20`);
+        const res = await fetch(
+          `${apiUrl}/bars/${selected}?interval=1s&limit=20`
+        );
         if (!res.ok) return;
         const data = (await res.json()) as Bar[];
         if (!cancelled) setBars(data);
@@ -83,6 +139,62 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       clearInterval(id);
     };
   }, [apiUrl, selected]);
+
+  async function refreshRules() {
+    const res = await fetch(`${apiUrl}/alerts`);
+    if (!res.ok) throw new Error("Failed to load alerts");
+    setRules((await res.json()) as AlertRule[]);
+  }
+
+  useEffect(() => {
+    void refreshRules().catch(() => undefined);
+  }, [apiUrl]);
+
+  async function createAlert() {
+    setBusy(true);
+    setError(null);
+    try {
+      const value = Number(threshold);
+      if (!Number.isFinite(value) || value <= 0) {
+        throw new Error("Threshold must be a positive number");
+      }
+      const res = await fetch(`${apiUrl}/alerts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          symbol: selected,
+          condition,
+          threshold: value,
+        }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? `Create failed (${res.status})`);
+      }
+      await refreshRules();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeAlert(id: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${apiUrl}/alerts/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? `Delete failed (${res.status})`);
+      }
+      await refreshRules();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const rows = useMemo(() => {
     const list = instruments.length
@@ -99,7 +211,9 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
     <>
       <div className="status">
         <span className={`dot ${connected ? "live" : ""}`} />
-        {connected ? "Live stream connected" : "Connecting to websocket…"}
+        {connected
+          ? "Live stream connected"
+          : "Connecting to websocket… (auto-retry)"}
       </div>
 
       <div className="grid" style={{ marginTop: "1rem" }}>
@@ -160,6 +274,105 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
             {bars.length === 0 && (
               <tr>
                 <td colSpan={6}>Waiting for bars…</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="panel">
+        <h2>Alert rules</h2>
+        <div className="alert-form">
+          <label>
+            Symbol
+            <strong>{selected}</strong>
+          </label>
+          <label>
+            Condition
+            <select
+              value={condition}
+              onChange={(e) =>
+                setCondition(e.target.value as AlertRule["condition"])
+              }
+            >
+              <option value="above">above</option>
+              <option value="below">below</option>
+              <option value="crosses">crosses</option>
+            </select>
+          </label>
+          <label>
+            Threshold
+            <input
+              value={threshold}
+              onChange={(e) => setThreshold(e.target.value)}
+              inputMode="decimal"
+            />
+          </label>
+          <button type="button" disabled={busy} onClick={() => void createAlert()}>
+            Add alert
+          </button>
+        </div>
+        {error && <p className="form-error">{error}</p>}
+        <table>
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Condition</th>
+              <th>Threshold</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rules.map((rule) => (
+              <tr key={rule.id}>
+                <td>{rule.symbol}</td>
+                <td>{rule.condition}</td>
+                <td>{rule.threshold}</td>
+                <td>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void removeAlert(rule.id)}
+                  >
+                    Disable
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {rules.length === 0 && (
+              <tr>
+                <td colSpan={4}>No active alerts</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="panel">
+        <h2>Live alerts</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Symbol</th>
+              <th>Condition</th>
+              <th>Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            {liveAlerts.map((alert) => (
+              <tr key={`${alert.alertId}-${alert.ts}`}>
+                <td>{new Date(alert.ts).toLocaleTimeString()}</td>
+                <td>{alert.symbol}</td>
+                <td>
+                  {alert.condition} {alert.threshold}
+                </td>
+                <td>{alert.price.toFixed(2)}</td>
+              </tr>
+            ))}
+            {liveAlerts.length === 0 && (
+              <tr>
+                <td colSpan={4}>No alerts yet</td>
               </tr>
             )}
           </tbody>

@@ -69,6 +69,10 @@ CREATE TABLE IF NOT EXISTS alert_triggers (
 );
 
 SELECT create_hypertable('alert_triggers', 'ts', if_not_exists => TRUE, migrate_data => TRUE);
+
+-- Idempotent alert emits on Kafka retry (alert_id + event timestamp).
+CREATE UNIQUE INDEX IF NOT EXISTS uq_alert_triggers_alert_ts
+  ON alert_triggers (alert_id, ts);
 `;
 
 export async function runMigrations(pool: DbPool): Promise<void> {
