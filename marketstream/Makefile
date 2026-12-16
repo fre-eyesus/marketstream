@@ -1,4 +1,11 @@
-.PHONY: install build infra-up infra-down apps-up apps-down apps-rebuild-ui apps-rebuild-ingestion apps-rebuild-pipeline apps-rebuild-simulator bootstrap test integration smoke smoke-apps smoke-ingest-gate drill-ingest-gate drill-am-silence am-silence meta-silence-cmd obs-recreate wait-ready reset-demo typecheck check
+.PHONY: help install build infra-up infra-down apps-up apps-down apps-rebuild-ui apps-rebuild-ingestion apps-rebuild-pipeline apps-rebuild-simulator bootstrap test integration smoke smoke-apps smoke-ingest-gate drill-ingest-gate drill-am-silence am-silence meta-silence-cmd obs-recreate wait-ready reset-demo typecheck check
+
+help:
+	@echo "MarketStream Make targets (run from marketstream/):"
+	@echo "  make infra-up / apps-up / wait-ready / smoke / smoke-apps"
+	@echo "  make drill-ingest-gate / drill-am-silence / meta-silence-cmd"
+	@echo "  make apps-rebuild-ui|ingestion|simulator  (scoped; prefer over pipeline)"
+	@echo "  make obs-recreate / reset-demo / check"
 
 install:
 	pnpm install
