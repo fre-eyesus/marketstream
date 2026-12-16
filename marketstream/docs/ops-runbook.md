@@ -18,6 +18,22 @@ pnpm smoke:apps       # compose profile + runbook anchors + Prometheus rules/AM 
 SMOKE_APPS_REQUIRE_UP=1 pnpm smoke:apps  # fail if API is not already reachable (no rebuild)
 ```
 
+### Refresh API/web images (cold-start countdown + dashboard)
+
+`/meta` and `/platform/ready` expose `coldStartRemainingSec` /
+`platformReadyColdStartRemainingSec` only after the **api** image includes that
+code; the dashboard countdown needs a matching **web** image. Full
+`pnpm apps:up` rebuilds every service and can take a long time — prefer a
+scoped rebuild when only these fields are missing:
+
+```bash
+pnpm apps:rebuild:ui   # build + recreate api + web only
+# equivalent:
+# docker compose --profile apps build api web
+# docker compose --profile apps up -d --no-build api web
+curl -sf localhost:3001/meta | grep platformReadyColdStartRemainingSec
+```
+
 Host-process alternative: `pnpm infra:up && pnpm bootstrap && pnpm dev:services`.
 
 ## Health map

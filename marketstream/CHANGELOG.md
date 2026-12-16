@@ -37,10 +37,12 @@
 - Compose Grafana (`:3005`) with provisioned Platform SLI dashboard (ready ratio, blackbox latency)
 - Prometheus local retention (15d / 5GB defaults) + `remote-write.example.yml` for long-term stores
 - `pnpm apps:up:nobuild` + pinned `image: marketstream-*:local`; `pnpm apps:tag:local` retags older builds
+- `pnpm apps:rebuild:ui` rebuilds/recreates only api+web (cold-start countdown + dashboard)
 - Prometheus alerts for WS disconnect spikes, platform-ready failures, and blackbox probe down
 - Alert annotations include `runbook_url` → `docs/ops-runbook.md` sections
 - `PLATFORM_READY_COLD_START_GRACE_SEC` suppresses not-ready metrics; `MarketStreamPlatformNotReady` pending `5m`
 - `/meta` + `/platform/ready` expose `coldStartRemainingSec`; dashboard countdowns remaining grace
+- Ops-runbook scoped `api`/`web` rebuild path so Compose serves cold-start countdown without full apps rebuild
 - Unit + HTTP tests for cold-start metric silence; error JSON `requestId` attach
 - WebSocket `/ready` uses a non-subscriber Redis client (subscriber-mode PING no longer fails ready)
 - Metrics: `marketstream_websocket_disconnects_total`, `marketstream_platform_ready*`

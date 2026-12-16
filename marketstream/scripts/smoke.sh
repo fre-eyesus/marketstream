@@ -10,11 +10,8 @@ echo "== meta =="
 META=$(curl -sf "$API_URL/meta")
 echo "$META" | tee /dev/stderr | grep -q '"name":"marketstream"'
 echo "$META" | grep -q '"platformReadyColdStartGraceSec"'
-# Remaining grace is advisory on older images; require it when present in OpenAPI-era builds.
-if echo "$META" | grep -q '"platformReadyColdStartRemainingSec"'; then
-  echo "$META" | grep -qE '"platformReadyColdStartRemainingSec":[0-9]+'
-  echo "cold-start remaining present"
-fi
+echo "$META" | grep -qE '"platformReadyColdStartRemainingSec":[0-9]+'
+echo "cold-start remaining present"
 echo "$META" | grep -q 'X-Request-Id'
 
 echo "== request id =="
@@ -39,7 +36,12 @@ curl -sf "$API_URL/ready" | tee /dev/stderr | grep -q '"ok":true' || {
 }
 
 echo "== platform ready (informational) =="
-curl -s "$API_URL/platform/ready" || true
+READY_BODY=$(curl -s "$API_URL/platform/ready" || true)
+echo "$READY_BODY" | tee /dev/stderr || true
+if [[ -n "$READY_BODY" ]]; then
+  echo "$READY_BODY" | grep -qE '"coldStartRemainingSec":[0-9]+'
+  echo "platform coldStartRemainingSec present"
+fi
 echo
 
 echo "== openapi stub =="
@@ -51,12 +53,15 @@ LOGIN=$(curl -sf -X POST "$API_URL/auth/login" \
   -d '{"email":"demo@marketstream.local"}')
 TOKEN=$(python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])' <<<"$LOGIN")
 EXPIRES=$(python3 -c 'import sys,json; print(json.load(sys.stdin)["expiresIn"])' <<<"$LOGIN")
+ACTIVE=$(python3 -c 'import sys,json; print(json.load(sys.stdin).get("activeSessions", 0))' <<<"$LOGIN")
 test -n "$TOKEN"
 test "$EXPIRES" -gt 0
+test "$ACTIVE" -ge 1
 
 echo "== auth/me =="
-curl -sf "$API_URL/auth/me" -H "Authorization: Bearer $TOKEN" \
-  | tee /dev/stderr | grep -q '"expiresIn"'
+ME=$(curl -sf "$API_URL/auth/me" -H "Authorization: Bearer $TOKEN")
+echo "$ME" | tee /dev/stderr | grep -q '"expiresIn"'
+echo "$ME" | grep -qE '"activeSessions":[0-9]+'
 
 echo "== instruments =="
 curl -sf "$API_URL/instruments" | tee /dev/stderr | grep -q 'symbol'

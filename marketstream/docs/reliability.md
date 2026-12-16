@@ -78,3 +78,5 @@ API/processor/web Docker images build locally.
 - Blackbox + recording rules cover `/platform/ready` HTTP SLI; Compose Grafana (`:3005`) provisions the Platform SLI dashboard.
 - Prometheus local retention defaults to 15d / 5GB (`PROMETHEUS_RETENTION_*`); optional remote_write example is documented for long-term stores.
 - Dashboard countdowns `coldStartRemainingSec` from `/platform/ready` (seeded by `/meta`) while platform status is not ready.
+  Serving that field from Compose requires rebuilt `api`/`web` images (scoped
+  `docker compose … build api web` — see ops-runbook); avoid full multi-service rebuilds when only these are stale.
