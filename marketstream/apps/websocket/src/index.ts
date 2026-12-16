@@ -22,11 +22,16 @@ const messagesSent = metrics.counter(
   "marketstream_websocket_messages_total",
   "Messages pushed to clients"
 );
+const disconnects = metrics.counter(
+  "marketstream_websocket_disconnects_total",
+  "Websocket client disconnects by reason"
+);
 
 type ClientState = {
   socket: WebSocket;
   symbols: Set<string> | null;
   alive: boolean;
+  closeReason: "close" | "error" | "timeout";
   pingTimer?: ReturnType<typeof setInterval>;
 };
 
@@ -102,7 +107,12 @@ async function main(): Promise<void> {
 
   const wss = new WebSocketServer({ server });
   wss.on("connection", (socket) => {
-    const state: ClientState = { socket, symbols: null, alive: true };
+    const state: ClientState = {
+      socket,
+      symbols: null,
+      alive: true,
+      closeReason: "close",
+    };
     clients.add(state);
     connections.set({}, clients.size);
     log.info("Client connected", { clients: clients.size });
@@ -127,6 +137,7 @@ async function main(): Promise<void> {
         if (socket.readyState !== socket.OPEN) return;
         if (!state.alive) {
           log.info("Terminating unresponsive websocket client");
+          state.closeReason = "timeout";
           socket.terminate();
           return;
         }
@@ -172,13 +183,17 @@ async function main(): Promise<void> {
       }
     });
 
-    const cleanup = () => {
+    let cleaned = false;
+    const cleanup = (reason: ClientState["closeReason"]) => {
+      if (cleaned) return;
+      cleaned = true;
       if (state.pingTimer) clearInterval(state.pingTimer);
       clients.delete(state);
       connections.set({}, clients.size);
+      disconnects.inc({ reason: reason === "close" ? state.closeReason : reason });
     };
-    socket.on("close", cleanup);
-    socket.on("error", cleanup);
+    socket.on("close", () => cleanup("close"));
+    socket.on("error", () => cleanup("error"));
   });
 
   const metricsPort = Number(process.env.WEBSOCKET_METRICS_PORT ?? 9104);

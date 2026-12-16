@@ -24,3 +24,11 @@ groups:
           severity: warning
         annotations:
           summary: "Processor is seeing elevated tick redeliveries"
+
+      - alert: MarketStreamWebsocketDisconnectSpike
+        expr: sum(rate(marketstream_websocket_disconnects_total[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "WebSocket clients disconnecting at {{ $value }}/s"
