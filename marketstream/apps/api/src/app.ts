@@ -259,14 +259,44 @@ export function createApp(config: AppConfig): {
         return;
       }
 
+      if (req.method === "POST" && url.pathname === "/instruments/refresh") {
+        const instruments = await listInstruments(db);
+        const ttlSec = Number(process.env.INSTRUMENTS_CACHE_TTL_SEC ?? 300);
+        if (ttlSec > 0) {
+          await redis.set(
+            RedisKeys.instruments(),
+            JSON.stringify(instruments),
+            "EX",
+            ttlSec
+          );
+        } else {
+          await redis.set(RedisKeys.instruments(), JSON.stringify(instruments));
+        }
+        sendJson(res, 200, { ok: true, count: instruments.length, instruments });
+        return;
+      }
+
       if (req.method === "GET" && url.pathname === "/instruments") {
-        const cached = await redis.get(RedisKeys.instruments());
-        if (cached) {
-          sendJson(res, 200, JSON.parse(cached));
-          return;
+        const forceRefresh = url.searchParams.get("refresh") === "1";
+        if (!forceRefresh) {
+          const cached = await redis.get(RedisKeys.instruments());
+          if (cached) {
+            sendJson(res, 200, JSON.parse(cached));
+            return;
+          }
         }
         const instruments = await listInstruments(db);
-        await redis.set(RedisKeys.instruments(), JSON.stringify(instruments));
+        const ttlSec = Number(process.env.INSTRUMENTS_CACHE_TTL_SEC ?? 300);
+        if (ttlSec > 0) {
+          await redis.set(
+            RedisKeys.instruments(),
+            JSON.stringify(instruments),
+            "EX",
+            ttlSec
+          );
+        } else {
+          await redis.set(RedisKeys.instruments(), JSON.stringify(instruments));
+        }
         sendJson(res, 200, instruments);
         return;
       }
