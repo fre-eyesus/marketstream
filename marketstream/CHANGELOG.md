@@ -35,6 +35,7 @@
 - Prometheus `alerting` + `host.docker.internal:host-gateway`
 - Blackbox exporter probes `/platform/ready`; recording rules `marketstream:platform_ready*` / `scrape_up:ratio`
 - Compose Grafana (`:3005`) with provisioned Platform SLI dashboard (ready ratio, blackbox latency)
+- Prometheus local retention (15d / 5GB defaults) + `remote-write.example.yml` for long-term stores
 - `pnpm apps:up:nobuild` + pinned `image: marketstream-*:local`; `pnpm apps:tag:local` retags older builds
 - Prometheus alerts for WS disconnect spikes, platform-ready failures, and blackbox probe down
 - Alert annotations include `runbook_url` → `docs/ops-runbook.md` sections

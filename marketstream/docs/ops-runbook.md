@@ -32,6 +32,7 @@ Host-process alternative: `pnpm infra:up && pnpm bootstrap && pnpm dev:services`
 | Alert worker | `GET :9105/ready` |
 | Prometheus | `http://localhost:9090` |
 | Alertmanager | `http://localhost:9093` |
+| Grafana | `http://localhost:3005` |
 | Blackbox | `http://localhost:9115` |
 
 Failed `/ready` → **503** with per-dependency `ok` / `latencyMs` / `error`.
@@ -147,3 +148,12 @@ marketstream:platform_ready_probe:success
 marketstream:platform_ready_probe:latency_seconds
 marketstream:scrape_up:ratio
 ```
+
+### Local retention + remote write
+
+Compose Prometheus keeps a local TSDB with defaults
+`PROMETHEUS_RETENTION_TIME=15d` and `PROMETHEUS_RETENTION_SIZE=5GB` (override in
+`.env` before `pnpm infra:up`). For long-term storage, merge the
+`remote_write:` example from
+`infrastructure/prometheus/remote-write.example.yml` into `prometheus.yml`
+(or a private overlay) — do not commit credentials.

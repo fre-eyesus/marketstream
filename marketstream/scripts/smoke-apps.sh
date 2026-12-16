@@ -94,6 +94,26 @@ done
 PROM_URL="${PROM_URL:-http://localhost:9090}"
 AM_URL="${AM_URL:-http://localhost:9093}"
 
+echo "== Prometheus retention + remote-write example =="
+PROM_COMPOSE="$(docker compose config 2>/dev/null || true)"
+if [[ -n "$PROM_COMPOSE" ]]; then
+  if ! printf '%s' "$PROM_COMPOSE" | grep -q 'storage.tsdb.retention.time'; then
+    echo "prometheus compose missing retention.time flag" >&2
+    exit 1
+  fi
+  if ! printf '%s' "$PROM_COMPOSE" | grep -q 'storage.tsdb.retention.size'; then
+    echo "prometheus compose missing retention.size flag" >&2
+    exit 1
+  fi
+  echo "prometheus retention flags present"
+fi
+RW_EX="$ROOT/infrastructure/prometheus/remote-write.example.yml"
+if [[ ! -f "$RW_EX" ]] || ! grep -q 'remote_write:' "$RW_EX"; then
+  echo "missing remote-write example at $RW_EX" >&2
+  exit 1
+fi
+echo "remote-write example ok"
+
 echo "== Grafana platform SLI dashboard =="
 GF_DASH="$ROOT/infrastructure/grafana/dashboards/platform-sli.json"
 GF_DS="$ROOT/infrastructure/grafana/provisioning/datasources/datasource.yml"
