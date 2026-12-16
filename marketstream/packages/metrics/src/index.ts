@@ -1,4 +1,9 @@
 import http from "node:http";
+import {
+  runReadinessChecks,
+  type ReadinessProbe,
+  type ReadinessReport,
+} from "@marketstream/shared";
 
 type Labels = Record<string, string>;
 
@@ -67,16 +72,56 @@ export class MetricsRegistry {
   }
 }
 
+export type StatusServerOptions = {
+  service: string;
+  probes?: ReadinessProbe[];
+  /** Extra liveness fields merged into /health */
+  healthExtras?: () => Record<string, unknown>;
+};
+
+function sendJson(
+  res: http.ServerResponse,
+  status: number,
+  body: unknown
+): void {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(body));
+}
+
 export function startMetricsServer(
   registry: MetricsRegistry,
-  port: number
+  port: number,
+  options?: StatusServerOptions
 ): http.Server {
-  const server = http.createServer((req, res) => {
-    if (req.url === "/metrics") {
+  const service = options?.service ?? "marketstream";
+
+  const server = http.createServer(async (req, res) => {
+    const url = req.url ?? "/";
+
+    if (url === "/metrics") {
       res.writeHead(200, { "Content-Type": "text/plain; version=0.0.4" });
       res.end(registry.render());
       return;
     }
+
+    if (url === "/health" || url.startsWith("/health?")) {
+      sendJson(res, 200, {
+        ok: true,
+        service,
+        ...(options?.healthExtras?.() ?? {}),
+      });
+      return;
+    }
+
+    if (url === "/ready" || url.startsWith("/ready?")) {
+      const report: ReadinessReport = await runReadinessChecks(
+        service,
+        options?.probes ?? []
+      );
+      sendJson(res, report.ok ? 200 : 503, report);
+      return;
+    }
+
     res.writeHead(404);
     res.end();
   });

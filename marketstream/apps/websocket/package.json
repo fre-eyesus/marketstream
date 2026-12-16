@@ -13,8 +13,10 @@
     "@marketstream/logger": "workspace:*",
     "@marketstream/metrics": "workspace:*",
     "@marketstream/redis": "workspace:*",
+    "@marketstream/shared": "workspace:*",
     "ws": "^8.19.0"
   },
+
   "devDependencies": {
     "@types/ws": "^8.18.1"
   }

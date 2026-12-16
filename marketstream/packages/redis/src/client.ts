@@ -9,3 +9,10 @@ export function createRedisClient(url: string): RedisClient {
     lazyConnect: false,
   });
 }
+
+export async function checkRedis(redis: RedisClient): Promise<void> {
+  const pong = await redis.ping();
+  if (pong !== "PONG") {
+    throw new Error(`Unexpected Redis PING response: ${String(pong)}`);
+  }
+}

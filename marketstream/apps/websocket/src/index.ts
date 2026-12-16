@@ -4,10 +4,12 @@ import { loadConfig } from "@marketstream/config";
 import { createLogger } from "@marketstream/logger";
 import { MetricsRegistry, startMetricsServer } from "@marketstream/metrics";
 import {
+  checkRedis,
   createRedisClient,
   RedisChannels,
   subscribeJson,
 } from "@marketstream/redis";
+import { runReadinessChecks } from "@marketstream/shared";
 
 const config = loadConfig();
 const log = createLogger({ service: "websocket", level: config.LOG_LEVEL });
@@ -58,10 +60,23 @@ async function main(): Promise<void> {
     }
   );
 
-  const server = createServer((req, res) => {
-    if (req.url === "/health") {
+  const server = createServer(async (req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+    if (pathname === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true, clients: clients.size }));
+      res.end(
+        JSON.stringify({ ok: true, service: "websocket", clients: clients.size })
+      );
+      return;
+    }
+    if (pathname === "/ready") {
+      const report = await runReadinessChecks("websocket", [
+        { name: "redis", check: () => checkRedis(subscriber) },
+      ]);
+      res.writeHead(report.ok ? 200 : 503, {
+        "Content-Type": "application/json",
+      });
+      res.end(JSON.stringify({ ...report, clients: clients.size }));
       return;
     }
     res.writeHead(404);
@@ -118,7 +133,11 @@ async function main(): Promise<void> {
     });
   });
 
-  startMetricsServer(metrics, 9104);
+  startMetricsServer(metrics, 9104, {
+    service: "websocket",
+    probes: [{ name: "redis", check: () => checkRedis(subscriber) }],
+    healthExtras: () => ({ clients: clients.size }),
+  });
   server.listen(config.WEBSOCKET_PORT, () => {
     log.info("WebSocket listening", { port: config.WEBSOCKET_PORT });
   });

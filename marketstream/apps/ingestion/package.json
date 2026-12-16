@@ -17,6 +17,7 @@
     "@marketstream/metrics": "workspace:*",
     "@marketstream/redis": "workspace:*",
     "@marketstream/schemas": "workspace:*",
+    "@marketstream/shared": "workspace:*",
     "kafkajs": "^2.2.4"
   }
 }

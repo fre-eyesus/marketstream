@@ -21,6 +21,7 @@ Send `Authorization: Bearer <token>` on owned routes.
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Liveness (`{ ok, service }`) |
+| GET | `/ready` | Dependency readiness (Postgres, Redis, Kafka); **503** if any probe fails |
 | GET | `/instruments` | Active instruments |
 | GET | `/users` | Users (demo directory) |
 | GET | `/bars/:symbol?interval=1s&limit=100` | Recent bars (`interval` ∈ 1s,1m,5m,1h; limit 1–500) |
@@ -40,4 +41,10 @@ Ingestion (`http://localhost:3003`):
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Liveness |
+| GET | `/ready` | Kafka readiness |
 | POST | `/ticks` | Accept a tick JSON body |
+
+WebSocket HTTP (`http://localhost:3002`): `/health`, `/ready` (Redis).
+
+Status/metrics ports also expose `/health`, `/ready`, `/metrics`:
+ingestion `9101`, processor `9102`, api `9103`, websocket `9104`, alert-worker `9105`.

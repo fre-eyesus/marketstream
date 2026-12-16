@@ -1,12 +1,29 @@
 import { loadConfig } from "@marketstream/config";
+import { checkPostgres } from "@marketstream/database";
+import { checkKafka } from "@marketstream/kafka";
 import { MetricsRegistry, startMetricsServer } from "@marketstream/metrics";
+import { checkRedis } from "@marketstream/redis";
 import { createApp } from "./app.js";
 
 const config = loadConfig();
 const { server, db, redis, log } = createApp(config);
 const metrics = new MetricsRegistry();
 metrics.gauge("marketstream_api_up", "API process up").set({}, 1);
-startMetricsServer(metrics, 9103);
+startMetricsServer(metrics, 9103, {
+  service: "api",
+  probes: [
+    { name: "postgres", check: () => checkPostgres(db) },
+    { name: "redis", check: () => checkRedis(redis) },
+    {
+      name: "kafka",
+      check: () =>
+        checkKafka({
+          brokers: config.kafkaBrokers,
+          clientId: "marketstream-api-ready",
+        }),
+    },
+  ],
+});
 
 server.listen(config.API_PORT, () => {
   log.info("API listening", { port: config.API_PORT });

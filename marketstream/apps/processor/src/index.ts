@@ -1,6 +1,7 @@
 import { loadConfig } from "@marketstream/config";
-import { createPool } from "@marketstream/database";
+import { checkPostgres, createPool } from "@marketstream/database";
 import {
+  checkKafka,
   createConsumer,
   createKafkaClient,
   createProducer,
@@ -9,7 +10,7 @@ import {
 } from "@marketstream/kafka";
 import { createLogger } from "@marketstream/logger";
 import { MetricsRegistry, startMetricsServer } from "@marketstream/metrics";
-import { createRedisClient } from "@marketstream/redis";
+import { checkRedis, createRedisClient } from "@marketstream/redis";
 import { createProcessorPipeline } from "./pipeline.js";
 import { createTickHandler } from "./tick-handler.js";
 
@@ -59,7 +60,21 @@ async function main(): Promise<void> {
   const restored = await pipeline.restoreOpenBars();
   log.info("Restored open bars", { count: restored });
 
-  startMetricsServer(metrics, 9102);
+  startMetricsServer(metrics, 9102, {
+    service: "processor",
+    probes: [
+      { name: "postgres", check: () => checkPostgres(db) },
+      { name: "redis", check: () => checkRedis(redis) },
+      {
+        name: "kafka",
+        check: () =>
+          checkKafka({
+            brokers: config.kafkaBrokers,
+            clientId: "marketstream-processor-ready",
+          }),
+      },
+    ],
+  });
   log.info("Processor started");
 
   const idleTimer = setInterval(() => {

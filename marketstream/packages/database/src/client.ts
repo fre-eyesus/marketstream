@@ -30,3 +30,7 @@ export async function withTransaction<T>(
     client.release();
   }
 }
+
+export async function checkPostgres(pool: DbPool): Promise<void> {
+  await pool.query("SELECT 1");
+}

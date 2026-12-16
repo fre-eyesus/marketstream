@@ -78,6 +78,9 @@ importers:
       '@marketstream/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@marketstream/kafka':
+        specifier: workspace:*
+        version: link:../../packages/kafka
       '@marketstream/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -90,6 +93,9 @@ importers:
       '@marketstream/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
+      '@marketstream/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
 
   apps/ingestion:
     dependencies:
@@ -114,6 +120,9 @@ importers:
       '@marketstream/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
+      '@marketstream/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       kafkajs:
         specifier: ^2.2.4
         version: 2.2.4
@@ -181,6 +190,9 @@ importers:
       '@marketstream/redis':
         specifier: workspace:*
         version: link:../../packages/redis
+      '@marketstream/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       ws:
         specifier: ^8.19.0
         version: 8.22.1
@@ -216,7 +228,11 @@ importers:
 
   packages/logger: {}
 
-  packages/metrics: {}
+  packages/metrics:
+    dependencies:
+      '@marketstream/shared':
+        specifier: workspace:*
+        version: link:../shared
 
   packages/redis:
     dependencies:
