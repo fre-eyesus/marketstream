@@ -1,0 +1,16 @@
+# Local/demo Alertmanager — receive Prometheus alerts; no external paging.
+# Route everything to a null receiver so rules can be exercised safely.
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: local-null
+  group_by: [alertname, job]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: local-null
+
+inhibit_rules: []

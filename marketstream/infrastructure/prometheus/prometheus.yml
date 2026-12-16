@@ -5,8 +5,13 @@ global:
 rule_files:
   - /etc/prometheus/alerts.yml
 
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
 scrape_configs:
-  # Local `pnpm dev:services` (containers scrape the host)
+  # Local `pnpm dev:services` (containers scrape the host via host-gateway)
   - job_name: ingestion-host
     static_configs:
       - targets: ["host.docker.internal:9101"]
@@ -39,3 +44,7 @@ scrape_configs:
   - job_name: alert-worker
     static_configs:
       - targets: ["alert-worker:9105"]
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
