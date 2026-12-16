@@ -223,18 +223,22 @@ Reject rate `> 5/s` for 5m. Inspect ingestion logs for schema failures; if load 
 
 **Quick links (local Compose):**
 
-| Surface | URL |
-|---------|-----|
+| Surface | URL / field |
+|---------|-------------|
+| Canonical mute command | API `GET /meta` → `rejectSpikeSilenceCmd` |
+| Reject totals (CORS-free) | API `GET /meta` → `ingestRejectsByReason` (or ingestion `/health`) |
 | Grafana Platform SLI (ingest rejects panel) | http://localhost:3005/d/marketstream-platform-sli |
 | Alertmanager silences UI | http://localhost:9093/#/silences |
 | Prometheus alert | http://localhost:9090/alerts |
-| Dashboard reject totals | API `GET /meta` → `ingestRejectsByReason` (CORS-free) or ingestion `/health` |
 
-During a known load drill, mute without changing `alerts.yml`. The Prometheus alert
-UI surfaces the same command via the `silence_cmd` annotation; the web dashboard also
-offers **Copy silence_cmd** when ingest reject totals are greater than zero:
+During a known load drill, mute without changing `alerts.yml`. Prefer the command from
+`GET /meta` → `rejectSpikeSilenceCmd` (single source of truth). The Prometheus alert
+`silence_cmd` annotation and the web dashboard **Copy silence_cmd** control mirror that
+same string:
 
 ```bash
+# Canonical: curl -s localhost:3001/meta | jq -r .rejectSpikeSilenceCmd
+# Equivalent (kept in sync by smoke-apps):
 pnpm am:silence create --alertname MarketStreamIngestionRejectSpike --duration 30m \
   --comment 'ingest reject drill'
 pnpm am:silence list
@@ -246,8 +250,8 @@ Quick create→expire hygiene (local or CI):
 pnpm drill:am-silence
 ```
 
-Grafana’s Platform SLI dashboard links panel also deep-links Alertmanager silences and this
-runbook section.
+Grafana’s Platform SLI silence UX panel also points operators at `/meta.rejectSpikeSilenceCmd`
+and deep-links Alertmanager silences + this runbook section.
 
 ### MarketStreamTickDuplicates
 
