@@ -24,10 +24,14 @@
 - Compose `--profile apps` with bootstrap, resource limits, and service images
 - GHCR publish workflow; CI integration job on master
 - Ingestion/API CORS, body size caps, per-IP rate limits
-- API CORS exposes `X-Request-Id` for browser correlation
+- API CORS exposes `X-Request-Id` for browser correlation; error JSON includes `requestId`
+- Dashboard shows last `X-Request-Id` after API errors (copy for support)
 - Simulator waits for ingestion `/ready` before the tick loop; retries on 429/5xx; `SIM_SYMBOLS` override
 - `pnpm smoke` / `smoke:apps` / `wait:ready` / Make targets / `reset:demo`
+- `smoke:apps` validates alert `runbook_url` anchors; live smoke only when API is up (`SMOKE_APPS_REQUIRE_UP=1` to require it)
 - Prometheus alerts for WS disconnect spikes and platform-ready failures
+- Alert annotations include `runbook_url` → `docs/ops-runbook.md` sections
+- `PLATFORM_READY_COLD_START_GRACE_SEC` suppresses not-ready metrics; `MarketStreamPlatformNotReady` pending `5m`
 - Metrics: `marketstream_websocket_disconnects_total`, `marketstream_platform_ready*`
 - Docs: operating, ops-runbook, CONTRIBUTING, SECURITY, ADRs through 006
 - Dependabot for npm + GitHub Actions; prepare-commit-msg strips Cursor co-authors
