@@ -11,11 +11,13 @@
 
 ### Product
 - Auth-lite email sessions with sliding TTL, logout, and logout-all
+- `/auth/me` returns `{ user, expiresIn }`; dashboard shows a live session countdown
 - Seeded demo / trader / observer accounts
-- Dashboard: live WS ticks/bars, tick history, platform ready status
+- Dashboard: live WS ticks/bars, tick history, platform ready status, WS peer count
 - Dashboard: copy bearer token; degraded platform status shows failing deps
 - WebSocket protocol + app-level heartbeat (`WEBSOCKET_PING_INTERVAL_MS`, `action:ping`)
-- API: `/ready`, `/platform/ready`, `/meta`, `/ticks/:symbol`, `GET /alerts/:id`
+- API: `/ready`, `/platform/ready`, `/meta` (auth TTL + CORS), `/ticks/:symbol`, `GET /alerts/:id`
+- OpenAPI stub documents CORS expose headers and WS ping protocol
 - Default + seeded symbols include NVDA and META
 
 ### Ops
@@ -24,7 +26,8 @@
 - Ingestion/API CORS, body size caps, per-IP rate limits
 - API CORS exposes `X-Request-Id` for browser correlation
 - Simulator waits for ingestion `/ready` before the tick loop; retries on 429/5xx; `SIM_SYMBOLS` override
-- `pnpm smoke` / `wait:ready` / Make targets / `reset:demo`
-- Prometheus alert rules; structured HTTP access logs + `X-Request-Id`
+- `pnpm smoke` / `smoke:apps` / `wait:ready` / Make targets / `reset:demo`
+- Prometheus alerts for WS disconnect spikes and platform-ready failures
+- Metrics: `marketstream_websocket_disconnects_total`, `marketstream_platform_ready*`
 - Docs: operating, ops-runbook, CONTRIBUTING, SECURITY, ADRs through 006
 - Dependabot for npm + GitHub Actions; prepare-commit-msg strips Cursor co-authors

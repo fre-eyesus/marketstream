@@ -43,6 +43,8 @@ idle flush, and DB outage rejection.
 - API supports alert create/disable, trigger history, and bar query validation.
 - Dashboard reconnects WebSocket with backoff, sends app-level pings, and can manage alerts live.
 - WebSocket server protocol-pings clients (`WEBSOCKET_PING_INTERVAL_MS`) and terminates missed pongs.
+- WebSocket disconnects are counted (`marketstream_websocket_disconnects_total{reason}`) with a Prometheus spike alert.
+- `/platform/ready` updates `marketstream_platform_ready` / `_failures_total` for gateway alerting.
 - Alert triggers dedupe on `(alert_id, ts)` so Kafka retries do not double-insert.
 - HTTP ingestion E2E: `apps/ingestion/src/e2e.integration.test.ts` (spawn ingestion+processor).
 - Auth-lite: email login issues Redis bearer sessions; alert CRUD/triggers are owner-scoped.
@@ -59,7 +61,8 @@ RUN_INTEGRATION=1 pnpm test:integration
 
 Shipped for local/demo operation: durable bars, claim-safe redelivery, auth-lite ownership,
 platform ready, compose apps profile, GHCR publish, WS/processor/ingestion integration tests,
-smoke script, Prometheus alert rules. API/processor/web Docker images build locally.
+smoke / smoke:apps, Prometheus alert rules (including WS disconnect + platform-ready).
+API/processor/web Docker images build locally.
 
 ## Remaining (beyond MVP)
 

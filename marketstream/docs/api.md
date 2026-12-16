@@ -31,7 +31,7 @@ Send `Authorization: Bearer <token>` on owned routes.
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Liveness (`{ ok, service }`) |
-| GET | `/meta` | Service metadata (version, auth mode, key routes) |
+| GET | `/meta` | Service metadata (version, auth mode, `authTokenTtlSec`, CORS allow/expose headers, key routes) |
 | GET | `/openapi.yaml` | OpenAPI 3 stub |
 | GET | `/ready` | Dependency readiness (Postgres, Redis, Kafka); **503** if any probe fails |
 | GET | `/platform/ready` | Aggregates `PLATFORM_READY_URLS` service `/ready` checks; **503** if any fail or unset |
