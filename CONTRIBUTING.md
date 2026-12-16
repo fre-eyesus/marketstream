@@ -17,8 +17,7 @@ pnpm bootstrap
 ## Checks
 
 ```bash
-pnpm typecheck
-pnpm test
+pnpm check                                # typecheck + unit tests
 RUN_INTEGRATION=1 pnpm test:integration   # requires infra
 pnpm smoke                                # requires running services
 ```

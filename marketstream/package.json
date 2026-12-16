@@ -10,6 +10,7 @@
     "test": "pnpm -r --if-present run test",
     "test:integration": "pnpm --filter @marketstream/processor --filter @marketstream/ingestion --filter @marketstream/websocket run test:integration",
     "typecheck": "pnpm -r --if-present run typecheck",
+    "check": "pnpm typecheck && pnpm test",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
     "infra:logs": "docker compose logs -f",
