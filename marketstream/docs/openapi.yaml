@@ -34,6 +34,12 @@ paths:
       responses:
         "200":
           description: Version and route hints
+  /openapi.yaml:
+    get:
+      summary: OpenAPI document
+      responses:
+        "200":
+          description: YAML stub
   /auth/login:
     post:
       summary: Email login

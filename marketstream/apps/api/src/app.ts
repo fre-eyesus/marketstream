@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import {
   createServer,
   type IncomingMessage,
   type Server,
   type ServerResponse,
 } from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { AppConfig } from "@marketstream/config";
 import {
   createPool,
@@ -76,12 +79,23 @@ async function readJson(
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-function sendJson(res: ServerResponse, status: number, body: unknown): void {
+const OPENAPI_PATH = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../docs/openapi.yaml"
+);
+
+function sendJson(
+  res: ServerResponse,
+  status: number,
+  body: unknown,
+  extraHeaders?: Record<string, string>
+): void {
   res.writeHead(status, {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    ...extraHeaders,
   });
   res.end(JSON.stringify(body));
 }
@@ -188,9 +202,25 @@ export function createApp(config: AppConfig): {
           endpoints: {
             ready: "/ready",
             platformReady: "/platform/ready",
+            openapi: "/openapi.yaml",
             docs: "docs/api.md",
           },
         });
+        return;
+      }
+
+      if (req.method === "GET" && url.pathname === "/openapi.yaml") {
+        try {
+          const yaml = await readFile(OPENAPI_PATH, "utf8");
+          res.writeHead(200, {
+            "Content-Type": "application/yaml; charset=utf-8",
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "public, max-age=60",
+          });
+          res.end(yaml);
+        } catch {
+          sendJson(res, 404, { error: "OpenAPI stub not found", requestId });
+        }
         return;
       }
 
@@ -281,7 +311,9 @@ export function createApp(config: AppConfig): {
         if (!forceRefresh) {
           const cached = await redis.get(RedisKeys.instruments());
           if (cached) {
-            sendJson(res, 200, JSON.parse(cached));
+            sendJson(res, 200, JSON.parse(cached), {
+              "Cache-Control": "public, max-age=30",
+            });
             return;
           }
         }
@@ -297,7 +329,9 @@ export function createApp(config: AppConfig): {
         } else {
           await redis.set(RedisKeys.instruments(), JSON.stringify(instruments));
         }
-        sendJson(res, 200, instruments);
+        sendJson(res, 200, instruments, {
+          "Cache-Control": "public, max-age=30",
+        });
         return;
       }
 
@@ -429,7 +463,7 @@ export function createApp(config: AppConfig): {
           return;
         }
         const bars = await getRecentBars(db, symbol, interval, limitRaw);
-        sendJson(res, 200, bars);
+        sendJson(res, 200, bars, { "Cache-Control": "public, max-age=1" });
         return;
       }
 
@@ -442,7 +476,9 @@ export function createApp(config: AppConfig): {
           sendJson(res, 404, { error: "No tick for symbol" });
           return;
         }
-        sendJson(res, 200, JSON.parse(raw));
+        sendJson(res, 200, JSON.parse(raw), {
+          "Cache-Control": "no-store",
+        });
         return;
       }
 
@@ -458,7 +494,7 @@ export function createApp(config: AppConfig): {
           return;
         }
         const ticks = await getRecentTicks(db, symbol, limitRaw);
-        sendJson(res, 200, ticks);
+        sendJson(res, 200, ticks, { "Cache-Control": "public, max-age=1" });
         return;
       }
 

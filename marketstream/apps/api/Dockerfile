@@ -7,6 +7,7 @@ FROM base AS deps
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
 COPY packages ./packages
 COPY apps/api ./apps/api
+COPY docs/openapi.yaml ./docs/openapi.yaml
 RUN pnpm install --frozen-lockfile
 RUN pnpm build:packages
 
