@@ -2,7 +2,8 @@
 
 Base URL: `http://localhost:3001`
 
-OpenAPI stub: [`openapi.yaml`](./openapi.yaml).
+OpenAPI stub: [`openapi.yaml`](./openapi.yaml) (also served at `GET /openapi.yaml`).
+The stub documents CORS expose headers and the WebSocket ping protocol.
 
 Responses include `X-Request-Id` (echoed from the request header when provided).
 CORS exposes `X-Request-Id` (`Access-Control-Expose-Headers`) and allows it on requests.

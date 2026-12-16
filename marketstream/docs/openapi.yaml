@@ -2,18 +2,44 @@ openapi: 3.0.3
 info:
   title: MarketStream API
   version: 0.1.0
-  description: Auth-lite REST surface for instruments, bars, ticks, and owned alerts.
+  description: |
+    Auth-lite REST surface for instruments, bars, ticks, and owned alerts.
+
+    **CORS:** responses allow `*` origin; request headers
+    `Content-Type`, `Authorization`, and `X-Request-Id` are permitted.
+    `Access-Control-Expose-Headers` includes `X-Request-Id` so browsers can
+    read the correlation id.
+
+    **WebSocket** (separate service, default `ws://localhost:3002`):
+    clients may send `{ "action": "ping" }` and receive
+    `{ "channel": "system", "data": { "message": "pong", "ts": "..." } }`.
+    The server also sends protocol-level pings every
+    `WEBSOCKET_PING_INTERVAL_MS` (default 30s; `0` disables) and terminates
+    clients that miss a pong. Optional filters:
+    `{ "action": "subscribe", "symbols": ["AAPL"] }` or
+    `{ "action": "subscribe_all" }`.
 servers:
   - url: http://localhost:3001
+tags:
+  - name: system
+  - name: auth
+  - name: market
+  - name: alerts
 paths:
   /health:
     get:
+      tags: [system]
       summary: Liveness
       responses:
         "200":
           description: Process up
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
   /ready:
     get:
+      tags: [system]
       summary: Dependency readiness
       responses:
         "200":
@@ -22,26 +48,35 @@ paths:
           description: Dependency failure
   /platform/ready:
     get:
+      tags: [system]
       summary: Aggregated platform readiness
+      description: Checks each `PLATFORM_READY_URLS` target `/ready`.
       responses:
         "200":
           description: Configured targets ok
         "503":
-          description: One or more targets failed
+          description: One or more targets failed or config unset
   /meta:
     get:
+      tags: [system]
       summary: Service metadata
       responses:
         "200":
-          description: Version and route hints
+          description: Version, auth mode, and route hints
   /openapi.yaml:
     get:
+      tags: [system]
       summary: OpenAPI document
       responses:
         "200":
           description: YAML stub
+          content:
+            application/yaml:
+              schema:
+                type: string
   /auth/login:
     post:
+      tags: [auth]
       summary: Email login
       requestBody:
         required: true
@@ -57,22 +92,48 @@ paths:
       responses:
         "200":
           description: Session issued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, expiresIn, user]
+                properties:
+                  token:
+                    type: string
+                  expiresIn:
+                    type: integer
+                    description: Sliding TTL seconds (`AUTH_TOKEN_TTL_SEC`)
+                  user:
+                    $ref: "#/components/schemas/User"
         "400":
           description: Invalid payload
-        "404":
-          description: Unknown user
+        "401":
+          description: Unknown email
   /auth/me:
     get:
-      summary: Current user
+      tags: [auth]
+      summary: Current user and remaining session TTL
       security:
         - bearerAuth: []
       responses:
         "200":
-          description: User
+          description: User plus remaining `expiresIn` seconds
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, expiresIn]
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+                  expiresIn:
+                    type: integer
+                    description: Seconds until Redis session key expires
         "401":
           description: Unauthorized
   /auth/logout:
     post:
+      tags: [auth]
       summary: Invalidate current token
       security:
         - bearerAuth: []
@@ -81,6 +142,7 @@ paths:
           description: Logged out
   /auth/logout-all:
     post:
+      tags: [auth]
       summary: Revoke all sessions for the user
       security:
         - bearerAuth: []
@@ -89,6 +151,7 @@ paths:
           description: Sessions revoked
   /instruments:
     get:
+      tags: [market]
       summary: Active instruments
       parameters:
         - in: query
@@ -101,12 +164,21 @@ paths:
           description: Instrument list
   /instruments/refresh:
     post:
+      tags: [market]
       summary: Rebuild instruments Redis cache
       responses:
         "200":
           description: Cache refreshed
+  /users:
+    get:
+      tags: [auth]
+      summary: Demo user directory
+      responses:
+        "200":
+          description: Seeded users
   /bars/{symbol}:
     get:
+      tags: [market]
       summary: Recent bars
       parameters:
         - in: path
@@ -128,6 +200,7 @@ paths:
           description: Bars
   /ticks/{symbol}:
     get:
+      tags: [market]
       summary: Recent ticks
       parameters:
         - in: path
@@ -144,6 +217,7 @@ paths:
           description: Ticks
   /ticks/last/{symbol}:
     get:
+      tags: [market]
       summary: Last tick from Redis
       parameters:
         - in: path
@@ -158,21 +232,49 @@ paths:
           description: Missing
   /alerts:
     get:
+      tags: [alerts]
       summary: Owned alert rules
       security:
         - bearerAuth: []
+      parameters:
+        - in: query
+          name: all
+          schema:
+            type: string
+            enum: ["1"]
+          description: Include disabled rules
       responses:
         "200":
           description: Rules
     post:
+      tags: [alerts]
       summary: Create owned alert
       security:
         - bearerAuth: []
       responses:
         "201":
           description: Created
+  /alerts/triggers:
+    get:
+      tags: [alerts]
+      summary: Owned alert trigger history
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: symbol
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Triggers
   /alerts/{id}:
     get:
+      tags: [alerts]
       summary: Get owned alert
       security:
         - bearerAuth: []
@@ -189,6 +291,7 @@ paths:
         "404":
           description: Not found
     delete:
+      tags: [alerts]
       summary: Soft-disable owned alert
       security:
         - bearerAuth: []
@@ -207,3 +310,19 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
+  schemas:
+    User:
+      type: object
+      required: [id, email, displayName, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
