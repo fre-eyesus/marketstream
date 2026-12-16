@@ -332,6 +332,28 @@ print(sum(len(g.get("rules",[])) for g in groups))
       exit 1
     fi
     echo "prometheus → alertmanager wiring ok"
+
+    # Optional create→expire silence round-trip (no Slack secrets).
+    if [[ -x "$AM_SILENCE" ]]; then
+      silence_out="$(
+        AM_URL="$AM_URL" bash "$AM_SILENCE" create \
+          --alertname MarketStreamIngestionRejectSpike \
+          --duration 5m \
+          --comment 'smoke-apps silence round-trip' 2>&1
+      )" || {
+        echo "am:silence create failed: $silence_out" >&2
+        exit 1
+      }
+      sid="$(
+        printf '%s' "$silence_out" | sed -n 's/.*silence created: \([a-f0-9-]*\).*/\1/p' | head -1
+      )"
+      if [[ -z "$sid" ]]; then
+        echo "am:silence create did not report silence id: $silence_out" >&2
+        exit 1
+      fi
+      AM_URL="$AM_URL" bash "$AM_SILENCE" expire "$sid" >/dev/null
+      echo "am:silence create→expire round-trip ok"
+    fi
   else
     echo "alertmanager not up — skipped AM wiring check"
   fi

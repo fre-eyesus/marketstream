@@ -28,6 +28,7 @@
 
 ### Ops
 - `pnpm am:silence` creates/lists/expires Alertmanager silences for drills (no Slack secrets)
+- `smoke:apps` create→expire Alertmanager silence round-trip when AM is up
 - `pnpm obs:recreate` force-recreates Prometheus/Alertmanager/Grafana/blackbox (config mounts only)
 - `pnpm smoke:ingest-gate` static + optional live checks for `INGESTION_API_KEY` (never prints secrets)
 - `pnpm drill:ingest-gate` disposable-key live gate-on drill + automatic tear-down

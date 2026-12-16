@@ -1,6 +1,6 @@
 # Operating MarketStream
 
-Common Make targets (from `marketstream/`): `make infra-up`, `make bootstrap`, `make apps-up`, `make integration`, `make smoke`.
+Common Make targets (from `marketstream/`): `make infra-up`, `make bootstrap`, `make apps-up`, `make integration`, `make smoke`, `make drill-ingest-gate`, `make obs-recreate`.
 
 Failure triage: [ops-runbook.md](./ops-runbook.md).
 
@@ -25,13 +25,17 @@ Health:
 
 ```bash
 pnpm apps:up                 # builds images, bootstraps, starts services + simulator + web
-pnpm apps:rebuild:ui         # scoped api+web rebuild when only dashboard/meta fields are stale
-pnpm apps:rebuild:ingestion  # ingestion only (API key / rate-limit changes)
+pnpm apps:rebuild:ui         # scoped api+web rebuild when only dashboard/meta fields are stale (~2m)
+pnpm apps:rebuild:ingestion  # ingestion only (API key / rate-limit / rejectsByReason)
 pnpm apps:rebuild:pipeline   # ingestion+processor+websocket+alert-worker
 pnpm apps:rebuild:simulator  # simulator only
+pnpm drill:ingest-gate       # disposable INGESTION_API_KEY live gate-on drill (no secrets in git)
+pnpm obs:recreate            # force-recreate Prometheus/Alertmanager/Grafana/blackbox
 pnpm apps:logs
 pnpm apps:down
 ```
+
+`GET /meta` may include `ingestRejectsByReason` when `PROMETHEUS_URL` is set (Compose default).
 
 Images on master are also published to `ghcr.io/<owner>/marketstream/<service>`.
 
