@@ -2,6 +2,8 @@
 
 Base URL: `http://localhost:3001`
 
+OpenAPI stub: [`openapi.yaml`](./openapi.yaml).
+
 Responses include `X-Request-Id` (echoed from the request header when provided).
 Mutating JSON bodies are capped (~64KB, `API_MAX_BODY_BYTES`); oversized → **413**.
 Mutating routes are rate-limited per client IP (`API_RATE_LIMIT_PER_SEC`, default 50/s) → **429**.
@@ -30,7 +32,8 @@ Send `Authorization: Bearer <token>` on owned routes.
 | GET | `/meta` | Service metadata (version, auth mode, key routes) |
 | GET | `/ready` | Dependency readiness (Postgres, Redis, Kafka); **503** if any probe fails |
 | GET | `/platform/ready` | Aggregates `PLATFORM_READY_URLS` service `/ready` checks; **503** if any fail or unset |
-| GET | `/instruments` | Active instruments |
+| GET | `/instruments` | Active instruments (`?refresh=1` bypasses Redis cache) |
+| POST | `/instruments/refresh` | Rebuild instruments Redis cache |
 | GET | `/users` | Users (demo directory) |
 | GET | `/bars/:symbol?interval=1s&limit=100` | Recent bars (`interval` ∈ 1s,1m,5m,1h; limit 1–500) |
 | GET | `/ticks/last/:symbol` | Last tick from Redis |
