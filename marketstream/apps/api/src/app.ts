@@ -37,6 +37,7 @@ import {
 } from "@marketstream/schemas";
 import {
   createFixedWindowRateLimiter,
+  REJECT_SPIKE_SILENCE_CMD,
   type PlatformReadinessReport,
 } from "@marketstream/shared";
 import {
@@ -263,6 +264,7 @@ export function createApp(
             config.PLATFORM_READY_COLD_START_GRACE_SEC,
           platformReadyColdStartRemainingSec: coldStartRemainingSec,
           prometheusUrlConfigured: Boolean(config.PROMETHEUS_URL.trim()),
+          rejectSpikeSilenceCmd: REJECT_SPIKE_SILENCE_CMD,
           ...(ingestRejects
             ? {
                 ingestRejectsByReason: ingestRejects.byReason,

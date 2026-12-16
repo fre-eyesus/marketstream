@@ -12,6 +12,9 @@ echo "$META" | tee /dev/stderr | grep -q '"name":"marketstream"'
 echo "$META" | grep -q '"platformReadyColdStartGraceSec"'
 echo "$META" | grep -qE '"platformReadyColdStartRemainingSec":[0-9]+'
 echo "cold-start remaining present"
+echo "$META" | grep -q '"rejectSpikeSilenceCmd"'
+echo "$META" | grep -q 'am:silence create'
+echo "rejectSpikeSilenceCmd present"
 echo "$META" | grep -q 'X-Request-Id'
 # Optional Prometheus enrichment (Compose sets PROMETHEUS_URL).
 if echo "$META" | grep -q '"prometheusUrlConfigured":true'; then

@@ -142,11 +142,13 @@ test("GET /meta includes Prometheus ingest reject totals when configured", async
     assert.equal(res.status, 200);
     const body = (await res.json()) as {
       prometheusUrlConfigured: boolean;
+      rejectSpikeSilenceCmd: string;
       ingestRejectsByReason: Record<string, number>;
       ingestRejectsSource: string;
       ingestRejectsScrapedAt: string;
     };
     assert.equal(body.prometheusUrlConfigured, true);
+    assert.match(body.rejectSpikeSilenceCmd, /am:silence create/);
     assert.deepEqual(body.ingestRejectsByReason, {
       invalid: 2,
       rate_limit: 9,
@@ -171,6 +173,7 @@ test("GET /meta omits ingest rejects when Prometheus scrape fails", async () => 
     const body = (await res.json()) as Record<string, unknown>;
     assert.equal(body.prometheusUrlConfigured, true);
     assert.equal(body.ingestRejectsByReason, undefined);
+    assert.match(String(body.rejectSpikeSilenceCmd ?? ""), /am:silence create/);
   } finally {
     await close();
   }

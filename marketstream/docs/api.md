@@ -31,7 +31,7 @@ Send `Authorization: Bearer <token>` on owned routes.
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Liveness (`{ ok, service }`) |
-| GET | `/meta` | Service metadata (version, auth mode, `authTokenTtlSec`, `platformReadyColdStartGraceSec`, `platformReadyColdStartRemainingSec`, CORS allow/expose headers, key routes). When `PROMETHEUS_URL` is set, may include CORS-free `ingestRejectsByReason` / `ingestRejectsSource` / `ingestRejectsScrapedAt` from Prometheus. |
+| GET | `/meta` | Service metadata (version, auth mode, `authTokenTtlSec`, `platformReadyColdStartGraceSec`, `platformReadyColdStartRemainingSec`, `rejectSpikeSilenceCmd`, CORS allow/expose headers, key routes). When `PROMETHEUS_URL` is set, may include CORS-free `ingestRejectsByReason` / `ingestRejectsSource` / `ingestRejectsScrapedAt` from Prometheus. |
 | GET | `/openapi.yaml` | OpenAPI 3 stub |
 | GET | `/ready` | Dependency readiness (Postgres, Redis, Kafka); **503** if any probe fails |
 | GET | `/platform/ready` | Aggregates `PLATFORM_READY_URLS` service `/ready` checks; **503** if any fail or unset. Includes `coldStartRemainingSec`. Failed checks do not publish `marketstream_platform_ready=0` during `PLATFORM_READY_COLD_START_GRACE_SEC` (default 120s). |
