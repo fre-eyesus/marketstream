@@ -45,7 +45,7 @@ Ingestion (`http://localhost:3003`):
 |--------|------|-------------|
 | GET | `/health` | Liveness |
 | GET | `/ready` | Kafka readiness |
-| POST | `/ticks` | Accept a tick JSON body (`Content-Type: application/json`, max ~64KB) |
+| POST | `/ticks` | Accept a tick JSON body (`Content-Type: application/json`, max ~64KB, rate-limited per IP) |
 
 WebSocket HTTP (`http://localhost:3002`): `/health`, `/ready` (Redis).
 

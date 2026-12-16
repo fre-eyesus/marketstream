@@ -11,6 +11,7 @@ import { createLogger } from "@marketstream/logger";
 import { MetricsRegistry, startMetricsServer } from "@marketstream/metrics";
 import { TickSchema } from "@marketstream/schemas";
 import { runReadinessChecks } from "@marketstream/shared";
+import { createFixedWindowRateLimiter } from "./rate-limit.js";
 
 const config = loadConfig();
 const log = createLogger({ service: "ingestion", level: config.LOG_LEVEL });
@@ -22,6 +23,10 @@ const ticksReceived = metrics.counter(
 const ticksRejected = metrics.counter(
   "marketstream_ingestion_ticks_rejected_total",
   "Ticks rejected by ingestion"
+);
+const rateLimiter = createFixedWindowRateLimiter(
+  config.INGESTION_RATE_LIMIT_PER_SEC,
+  1000
 );
 
 async function main(): Promise<void> {
@@ -81,6 +86,25 @@ async function main(): Promise<void> {
     }
 
     if (req.method === "POST" && url.pathname === "/ticks") {
+      const clientKey =
+        (req.headers["x-forwarded-for"] as string | undefined)?.split(",")[0]?.trim() ||
+        req.socket.remoteAddress ||
+        "unknown";
+      if (!rateLimiter.allow(clientKey)) {
+        ticksRejected.inc({ reason: "rate_limit" });
+        res.writeHead(429, {
+          "Content-Type": "application/json",
+          "Retry-After": "1",
+        });
+        res.end(
+          JSON.stringify({
+            accepted: false,
+            error: "Rate limit exceeded",
+          })
+        );
+        return;
+      }
+
       const maxBytes = Number(process.env.INGESTION_MAX_BODY_BYTES ?? 64_000);
       const contentType = req.headers["content-type"] ?? "";
       if (!contentType.toLowerCase().includes("application/json")) {

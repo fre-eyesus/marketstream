@@ -31,6 +31,8 @@ const EnvSchema = z.object({
    * Example: `ingestion=http://localhost:3003/ready,processor=http://localhost:9102/ready`
    */
   PLATFORM_READY_URLS: z.string().default(""),
+  /** Max tick posts per client IP per second (0 disables). */
+  INGESTION_RATE_LIMIT_PER_SEC: z.coerce.number().int().nonnegative().default(200),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema> & {
