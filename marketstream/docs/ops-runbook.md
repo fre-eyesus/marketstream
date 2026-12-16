@@ -62,9 +62,23 @@ pnpm apps:down
 
 Prometheus rules live in `infrastructure/prometheus/alerts.yml`. Each alert annotation
 `runbook_url` points at the anchors below. Compose runs Alertmanager
-(`http://localhost:9093`) with a null receiver so firings are visible in the UI
-without external paging; Prometheus `alerting.alertmanagers` targets
+(`http://localhost:9093`) with a **null receiver** by default so firings are visible
+in the UI without external paging; Prometheus `alerting.alertmanagers` targets
 `alertmanager:9093`.
+
+### External paging (webhook / Slack)
+
+Set `ALERTMANAGER_WEBHOOK_URL` (Slack incoming webhook or any HTTP POST sink) before
+bring-up. The Alertmanager entrypoint substitutes
+`infrastructure/prometheus/alertmanager-webhook.yml.tpl` and POSTs firings there;
+leave unset for the safe null receiver. Example:
+
+```bash
+export ALERTMANAGER_WEBHOOK_URL=https://hooks.slack.com/services/...
+pnpm infra:up   # or apps:up — recreates alertmanager to pick up the env
+```
+
+Gate: `SMOKE_REQUIRE_AM_WEBHOOK=1 pnpm smoke:apps` fails if the URL is unset.
 
 ### MarketStreamServiceDown
 

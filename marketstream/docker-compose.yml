@@ -104,12 +104,15 @@ services:
     container_name: marketstream-alertmanager
     ports:
       - "9093:9093"
+    environment:
+      # When set (Slack incoming webhook or any HTTP sink), entrypoint swaps null → webhook.
+      ALERTMANAGER_WEBHOOK_URL: ${ALERTMANAGER_WEBHOOK_URL:-}
     volumes:
-      - ./infrastructure/prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./infrastructure/prometheus/alertmanager.yml:/config/alertmanager-null.yml:ro
+      - ./infrastructure/prometheus/alertmanager-webhook.yml.tpl:/config/alertmanager-webhook.yml.tpl:ro
+      - ./infrastructure/docker/alertmanager-entrypoint.sh:/entrypoint.sh:ro
       - alertmanager_data:/alertmanager
-    command:
-      - --config.file=/etc/alertmanager/alertmanager.yml
-      - --storage.path=/alertmanager
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
 
   bootstrap:
     profiles: ["apps"]

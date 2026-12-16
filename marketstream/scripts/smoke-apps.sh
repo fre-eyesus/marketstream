@@ -76,6 +76,26 @@ done
 PROM_URL="${PROM_URL:-http://localhost:9090}"
 AM_URL="${AM_URL:-http://localhost:9093}"
 
+echo "== Alertmanager webhook template =="
+AM_TPL="$ROOT/infrastructure/prometheus/alertmanager-webhook.yml.tpl"
+AM_ENTRY="$ROOT/infrastructure/docker/alertmanager-entrypoint.sh"
+if [[ ! -f "$AM_TPL" ]] || ! grep -q '__ALERTMANAGER_WEBHOOK_URL__' "$AM_TPL"; then
+  echo "missing webhook template placeholder in $AM_TPL" >&2
+  exit 1
+fi
+if [[ ! -x "$AM_ENTRY" ]]; then
+  echo "alertmanager entrypoint missing or not executable: $AM_ENTRY" >&2
+  exit 1
+fi
+echo "webhook template + entrypoint ok"
+if [[ "${SMOKE_REQUIRE_AM_WEBHOOK:-0}" == "1" ]]; then
+  if [[ -z "${ALERTMANAGER_WEBHOOK_URL:-}" ]]; then
+    echo "SMOKE_REQUIRE_AM_WEBHOOK=1 but ALERTMANAGER_WEBHOOK_URL is unset" >&2
+    exit 1
+  fi
+  echo "ALERTMANAGER_WEBHOOK_URL is set (notify profile gate)"
+fi
+
 echo "== optional Prometheus / Alertmanager =="
 if curl -sf "$PROM_URL/-/healthy" >/dev/null 2>&1; then
   rules_json="$(curl -sf "$PROM_URL/api/v1/rules")"
