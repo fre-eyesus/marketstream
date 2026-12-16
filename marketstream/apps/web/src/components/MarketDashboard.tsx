@@ -145,6 +145,10 @@ export function MarketDashboard({
     string,
     number
   > | null>(null);
+  const [ingestRejectsSource, setIngestRejectsSource] = useState<
+    "meta" | "health" | null
+  >(null);
+  const metaRejectsActiveRef = useRef(false);
   const [ingestApiKeyGate, setIngestApiKeyGate] = useState<boolean | null>(
     null
   );
@@ -196,6 +200,11 @@ export function MarketDashboard({
           apiKeyGate?: boolean;
         };
         if (cancelled) return;
+        setIngestApiKeyGate(
+          typeof body.apiKeyGate === "boolean" ? body.apiKeyGate : null
+        );
+        // Prefer CORS-free /meta Prometheus totals; health is the fallback path.
+        if (metaRejectsActiveRef.current) return;
         if (
           body.rejectsByReason &&
           typeof body.rejectsByReason === "object" &&
@@ -205,13 +214,14 @@ export function MarketDashboard({
         } else {
           setIngestRejects({});
         }
-        setIngestApiKeyGate(
-          typeof body.apiKeyGate === "boolean" ? body.apiKeyGate : null
-        );
+        setIngestRejectsSource("health");
       } catch {
         if (!cancelled) {
-          setIngestRejects(null);
           setIngestApiKeyGate(null);
+          if (!metaRejectsActiveRef.current) {
+            setIngestRejects(null);
+            setIngestRejectsSource(null);
+          }
         }
       }
     }
@@ -231,6 +241,7 @@ export function MarketDashboard({
         const body = (await res.json().catch(() => ({}))) as {
           platformReadyColdStartGraceSec?: number;
           platformReadyColdStartRemainingSec?: number;
+          ingestRejectsByReason?: Record<string, number>;
         };
         if (cancelled) return;
         if (
@@ -247,13 +258,27 @@ export function MarketDashboard({
             Math.max(0, Math.floor(body.platformReadyColdStartRemainingSec))
           );
         }
+        if (
+          body.ingestRejectsByReason &&
+          typeof body.ingestRejectsByReason === "object" &&
+          !Array.isArray(body.ingestRejectsByReason)
+        ) {
+          metaRejectsActiveRef.current = true;
+          setIngestRejects(body.ingestRejectsByReason);
+          setIngestRejectsSource("meta");
+        } else {
+          metaRejectsActiveRef.current = false;
+        }
       } catch {
-        /* meta is advisory; platform poll still runs */
+        metaRejectsActiveRef.current = false;
+        /* meta is advisory; platform poll / health fallback still run */
       }
     }
     void loadMeta();
+    const timer = window.setInterval(() => void loadMeta(), 15_000);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, [apiUrl]);
 
@@ -858,7 +883,13 @@ export function MarketDashboard({
         </div>
         <div
           className="status"
-          title="Lifetime-process ingest reject counters from GET /health (resets on restart)"
+          title={
+            ingestRejectsSource === "meta"
+              ? "Ingest reject totals from API /meta (Prometheus scrape; CORS-free)"
+              : ingestRejectsSource === "health"
+                ? "Per-process ingest reject counters from ingestion GET /health (resets on restart)"
+                : "Ingest reject counters unavailable"
+          }
         >
           <span
             className={`dot ${
@@ -870,6 +901,9 @@ export function MarketDashboard({
             : ingestRejectTotal === 0
               ? "Ingest rejects: none"
               : `Ingest rejects: ${ingestRejectTotal}`}
+          {ingestRejectsSource === "meta" && (
+            <span className="meta"> · via /meta</span>
+          )}
           {ingestApiKeyGate === true && (
             <span className="meta"> · API key gate on</span>
           )}
