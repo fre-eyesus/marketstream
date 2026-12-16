@@ -50,7 +50,10 @@ paths:
     get:
       tags: [system]
       summary: Aggregated platform readiness
-      description: Checks each `PLATFORM_READY_URLS` target `/ready`.
+      description: >
+        Checks each `PLATFORM_READY_URLS` target `/ready`.
+        Failed checks suppress `marketstream_platform_ready=0` during
+        `PLATFORM_READY_COLD_START_GRACE_SEC` (see `/meta`).
       responses:
         "200":
           description: Configured targets ok
@@ -62,7 +65,9 @@ paths:
       summary: Service metadata
       responses:
         "200":
-          description: Version, auth mode, and route hints
+          description: >
+            Version, auth mode, authTokenTtlSec, platformReadyColdStartGraceSec,
+            CORS allow/expose headers (includes X-Request-Id), and route hints.
   /openapi.yaml:
     get:
       tags: [system]

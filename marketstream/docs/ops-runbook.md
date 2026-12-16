@@ -9,7 +9,8 @@ cd marketstream
 pnpm apps:up          # infra + bootstrap + apps + web + simulator
 pnpm wait:ready       # poll /platform/ready until ok
 pnpm smoke
-pnpm smoke:apps       # compose profile config check (+ live smoke if API up)
+pnpm smoke:apps       # compose profile config + alert runbook anchors (+ live smoke if API up)
+SMOKE_APPS_REQUIRE_UP=1 pnpm smoke:apps  # fail if API is not already reachable (no rebuild)
 ```
 
 Host-process alternative: `pnpm infra:up && pnpm bootstrap && pnpm dev:services`.
