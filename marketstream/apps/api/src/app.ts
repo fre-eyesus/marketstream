@@ -109,11 +109,21 @@ export function createApp(config: AppConfig): {
   const tokenTtl = config.AUTH_TOKEN_TTL_SEC;
 
   const server = createServer(async (req, res) => {
+    const started = Date.now();
     const requestId =
       (typeof req.headers["x-request-id"] === "string" &&
         req.headers["x-request-id"]) ||
       randomUUID();
     res.setHeader("X-Request-Id", requestId);
+    res.on("finish", () => {
+      log.info("http", {
+        requestId,
+        method: req.method,
+        path: req.url,
+        status: res.statusCode,
+        durationMs: Date.now() - started,
+      });
+    });
 
     if (req.method === "OPTIONS") {
       sendJson(res, 204, {});
