@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@marketstream/schemas": "workspace:*",
+    "@marketstream/shared": "workspace:*",
     "pg": "^8.18.0"
   },
   "devDependencies": {

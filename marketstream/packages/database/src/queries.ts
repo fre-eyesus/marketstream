@@ -1,5 +1,10 @@
 import type { AlertRule, Bar, Instrument, Tick, User } from "@marketstream/schemas";
-import type { DbClient, DbPool } from "./client.js";
+import { tickApplyKey } from "@marketstream/shared";
+import { withTransaction, type DbClient, type DbPool } from "./client.js";
+
+function isPool(db: DbPool | DbClient): db is DbPool {
+  return typeof (db as DbPool).connect === "function" && "totalCount" in db;
+}
 
 export async function upsertInstrument(
   db: DbPool | DbClient,
@@ -77,14 +82,25 @@ export async function insertBar(db: DbPool | DbClient, bar: Bar): Promise<void> 
   );
 }
 
-/** Merge a late tick into an already-closed bar without replacing full volume. */
-export async function mergeLateTickIntoBar(
-  db: DbPool | DbClient,
+async function claimAndMergeLateTick(
+  client: DbClient,
   tick: Tick,
   interval: string,
   bucketStartIso: string
-): Promise<void> {
-  await db.query(
+): Promise<{ applied: boolean }> {
+  const key = tickApplyKey(tick);
+  const claim = await client.query(
+    `INSERT INTO bar_tick_applies (tick_key, symbol, interval, bar_start_ts, volume)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (tick_key) DO NOTHING
+     RETURNING tick_key`,
+    [key, tick.symbol, interval, bucketStartIso, tick.volume]
+  );
+  if ((claim.rowCount ?? 0) === 0) {
+    return { applied: false };
+  }
+
+  await client.query(
     `INSERT INTO bars (symbol, interval, open, high, low, close, volume, start_ts, end_ts)
      VALUES ($1, $2, $3, $3, $3, $3, $4, $5, $6)
      ON CONFLICT (symbol, interval, start_ts) DO UPDATE SET
@@ -98,6 +114,27 @@ export async function mergeLateTickIntoBar(
        end_ts = GREATEST(bars.end_ts, EXCLUDED.end_ts)`,
     [tick.symbol, interval, tick.price, tick.volume, bucketStartIso, tick.ts]
   );
+  return { applied: true };
+}
+
+/**
+ * Merge a late tick into an already-closed bar without replacing full volume.
+ * Returns `applied: false` when this tick was already claimed (Kafka redelivery),
+ * so callers skip Redis fan-out and do not inflate volume again.
+ * Claim + merge run in one transaction when given a pool.
+ */
+export async function mergeLateTickIntoBar(
+  db: DbPool | DbClient,
+  tick: Tick,
+  interval: string,
+  bucketStartIso: string
+): Promise<{ applied: boolean }> {
+  if (isPool(db)) {
+    return withTransaction(db, (client) =>
+      claimAndMergeLateTick(client, tick, interval, bucketStartIso)
+    );
+  }
+  return claimAndMergeLateTick(db, tick, interval, bucketStartIso);
 }
 
 export async function getRecentBars(

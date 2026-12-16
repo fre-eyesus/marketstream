@@ -73,6 +73,19 @@ SELECT create_hypertable('alert_triggers', 'ts', if_not_exists => TRUE, migrate_
 -- Idempotent alert emits on Kafka retry (alert_id + event timestamp).
 CREATE UNIQUE INDEX IF NOT EXISTS uq_alert_triggers_alert_ts
   ON alert_triggers (alert_id, ts);
+
+-- Idempotent late-tick volume merges under Kafka redelivery.
+CREATE TABLE IF NOT EXISTS bar_tick_applies (
+  tick_key TEXT PRIMARY KEY,
+  symbol TEXT NOT NULL,
+  interval TEXT NOT NULL,
+  bar_start_ts TIMESTAMPTZ NOT NULL,
+  volume NUMERIC(18, 8) NOT NULL,
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_bar_tick_applies_bar
+  ON bar_tick_applies (symbol, interval, bar_start_ts);
 `;
 
 export async function runMigrations(pool: DbPool): Promise<void> {

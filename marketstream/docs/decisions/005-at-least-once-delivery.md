@@ -14,4 +14,4 @@ Use at-least-once processing with idempotent bar upserts on `(symbol, interval, 
 
 ## Consequences
 
-Duplicate ticks may be written; bars converge via upsert; alert triggers may duplicate under redelivery.
+Duplicate ticks may be written into the ticks table; closed-bar late merges claim a tick key so volume does not double; open-bar state can still inflate under redelivery before flush; alert triggers dedupe on `(alert_id, ts)`.

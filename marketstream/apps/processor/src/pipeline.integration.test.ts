@@ -221,6 +221,117 @@ test(
 );
 
 test(
+  "integration: late tick redelivery does not double volume",
+  { skip: !runLive },
+  async () => {
+    const config = loadConfig();
+    const symbol = `LT${randomUUID().slice(0, 8).toUpperCase()}`;
+    const db = createPool(config.DATABASE_URL);
+    const redis = createRedisClient(config.REDIS_URL);
+
+    let producer: Awaited<ReturnType<typeof createProducer>> | undefined;
+    let lateApplied = 0;
+    let lateDuplicates = 0;
+
+    try {
+      await runMigrations(db);
+      await ensureTopics(config.kafkaBrokers);
+      await upsertInstrument(db, {
+        symbol,
+        name: "Late Tick Test",
+        exchange: "TEST",
+        currency: "USD",
+        tickSize: 0.01,
+        active: true,
+      });
+
+      const kafka = createKafkaClient({
+        brokers: config.kafkaBrokers,
+        clientId: `marketstream-it-late-${symbol}`,
+      });
+      producer = await createProducer(kafka);
+
+      const pipeline = createProcessorPipeline({
+        db,
+        redis,
+        producer,
+        idleGraceMs: 250,
+        onLateTick: () => {
+          lateApplied += 1;
+        },
+        onLateTickDuplicate: () => {
+          lateDuplicates += 1;
+        },
+      });
+
+      const openTick: Tick = {
+        type: "tick",
+        symbol,
+        price: 100,
+        volume: 10,
+        ts: "2026-12-16T11:00:00.200Z",
+        source: "integration",
+      };
+      const rollTick: Tick = {
+        type: "tick",
+        symbol,
+        price: 105,
+        volume: 2,
+        ts: "2026-12-16T11:00:01.100Z",
+        source: "integration",
+      };
+      const lateTick: Tick = {
+        type: "tick",
+        symbol,
+        price: 98,
+        volume: 7,
+        ts: "2026-12-16T11:00:00.700Z",
+        source: "integration",
+      };
+
+      await pipeline.processTick(openTick);
+      await pipeline.processTick(rollTick);
+      await pipeline.processTick(lateTick);
+      await pipeline.processTick(lateTick);
+
+      const bar = await waitFor("late-merged bar", async () => {
+        const rows = await getRecentBars(db, symbol, DEFAULT_BAR_INTERVAL, 5);
+        return rows.find(
+          (row) => row.startTs === "2026-12-16T11:00:00.000Z"
+        );
+      });
+
+      assert.equal(bar.volume, 17);
+      assert.equal(bar.low, 98);
+      assert.equal(lateApplied, 1);
+      assert.equal(lateDuplicates, 1);
+
+      const lastBarRaw = await redis.get(
+        RedisKeys.lastBar(symbol, DEFAULT_BAR_INTERVAL)
+      );
+      assert.ok(lastBarRaw);
+      const lastBar = JSON.parse(lastBarRaw) as Bar;
+      if (lastBar.startTs === "2026-12-16T11:00:00.000Z") {
+        assert.equal(lastBar.volume, 17);
+      }
+    } finally {
+      await clearOpenBar(redis, symbol, DEFAULT_BAR_INTERVAL).catch(() => undefined);
+      await db
+        .query(`DELETE FROM bar_tick_applies WHERE symbol = $1`, [symbol])
+        .catch(() => undefined);
+      await db.query(`DELETE FROM bars WHERE symbol = $1`, [symbol]).catch(() => undefined);
+      await db.query(`DELETE FROM ticks WHERE symbol = $1`, [symbol]).catch(() => undefined);
+      await db
+        .query(`DELETE FROM instruments WHERE symbol = $1`, [symbol])
+        .catch(() => undefined);
+      if (producer) await producer.disconnect().catch(() => undefined);
+      redis.disconnect();
+      await db.end();
+    }
+  }
+);
+
+test(
   "integration: dependency outage rejects tick processing",
   { skip: !runLive },
   async () => {

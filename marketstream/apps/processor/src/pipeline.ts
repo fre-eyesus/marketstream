@@ -33,6 +33,7 @@ export interface ProcessorPipelineOptions {
   idleGraceMs?: number;
   onBarEmitted?: (bar: Bar) => void;
   onLateTick?: (tick: Tick) => void;
+  onLateTickDuplicate?: (tick: Tick) => void;
   onTickProcessed?: (tick: Tick) => void;
 }
 
@@ -69,6 +70,7 @@ export function createProcessorPipeline(
     idleGraceMs = 250,
     onBarEmitted,
     onLateTick,
+    onLateTickDuplicate,
     onTickProcessed,
   } = options;
   const openBars = new Map<string, OpenBar>();
@@ -96,7 +98,16 @@ export function createProcessorPipeline(
     bucketStartTs: number
   ): Promise<void> {
     const bucketStartIso = new Date(bucketStartTs).toISOString();
-    await mergeLateTickIntoBar(db, tick, DEFAULT_BAR_INTERVAL, bucketStartIso);
+    const { applied } = await mergeLateTickIntoBar(
+      db,
+      tick,
+      DEFAULT_BAR_INTERVAL,
+      bucketStartIso
+    );
+    if (!applied) {
+      onLateTickDuplicate?.(tick);
+      return;
+    }
     const lastRaw = await redis.get(
       RedisKeys.lastBar(tick.symbol, DEFAULT_BAR_INTERVAL)
     );

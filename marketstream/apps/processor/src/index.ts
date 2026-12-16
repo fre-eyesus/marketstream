@@ -29,6 +29,10 @@ const lateTicks = metrics.counter(
   "marketstream_processor_late_ticks_total",
   "Late ticks merged into closed bars"
 );
+const lateTickDuplicates = metrics.counter(
+  "marketstream_processor_late_tick_duplicates_total",
+  "Late tick redeliveries skipped after claim"
+);
 
 async function main(): Promise<void> {
   if (config.dotenvPath) {
@@ -54,6 +58,8 @@ async function main(): Promise<void> {
     idleGraceMs: config.BAR_IDLE_GRACE_MS,
     onBarEmitted: (bar) => barsEmitted.inc({ symbol: bar.symbol }),
     onLateTick: (tick) => lateTicks.inc({ symbol: tick.symbol }),
+    onLateTickDuplicate: (tick) =>
+      lateTickDuplicates.inc({ symbol: tick.symbol }),
     onTickProcessed: (tick) => ticksProcessed.inc({ symbol: tick.symbol }),
   });
 

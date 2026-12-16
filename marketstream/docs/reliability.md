@@ -10,7 +10,7 @@
 
 - **Open bars** are persisted in Redis (`bar:open:{symbol}:{interval}` + index) after every update and restored on startup / partition reclaim.
 - **Bucket roll**: a newer 1s bucket flushes the previous open bar (DB upsert, Kafka `market.bars`, Redis last-bar + pub/sub), then opens the new bucket.
-- **Late ticks**: ticks whose bucket is older than the current open bar are merged into the closed bar via `mergeLateTickIntoBar` (OHLC merge, additive volume). Redis last-bar / pub/sub are updated; Kafka is not re-emitted for every late tick.
+- **Late ticks**: ticks whose bucket is older than the current open bar are merged into the closed bar via `mergeLateTickIntoBar` (OHLC merge, additive volume). Each tick is claimed once in `bar_tick_applies` (`tickApplyKey`); redeliveries skip volume and Redis fan-out. Kafka is not re-emitted for every late tick.
 - **Idle flush**: a timer (`BAR_IDLE_FLUSH_MS`, default 500) flushes open bars whose bucket ended at least `BAR_IDLE_GRACE_MS` (default 250) ago, so sparse symbols still close bars without waiting for the next tick.
 
 Invalid ticks are skipped without failing the handler. DB / Redis / Kafka write errors reject the handler so Kafka does not commit a lost tick.
@@ -55,6 +55,6 @@ RUN_INTEGRATION=1 pnpm test:integration
 
 - Auth-lite is email-only (no passwords/OAuth); tokens are opaque Redis sessions, not JWTs.
 - Dashboard does not open a raw WebSocket assertion in automated tests (fan-out covered via Redis channels the WS layer uses).
-- Late-tick volume can still inflate under tick redelivery into an already-closed bar.
+- Open-bucket redelivery can still inflate in-memory/Redis open-bar volume before flush (closed-bar late path is claim-safe).
 - Image publish pipeline is validate-only (`docker.yml`), not a registry push.
 - No aggregated “platform ready” gateway yet (check each service `/ready`).
