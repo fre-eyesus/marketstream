@@ -29,9 +29,15 @@
 - Simulator waits for ingestion `/ready` before the tick loop; retries on 429/5xx; `SIM_SYMBOLS` override
 - `pnpm smoke` / `smoke:apps` / `wait:ready` / Make targets / `reset:demo`
 - `smoke:apps` validates alert `runbook_url` anchors; live smoke only when API is up (`SMOKE_APPS_REQUIRE_UP=1` to require it)
+- `smoke:apps` verifies Prometheus alert rules load and Alertmanager wiring when those services are up
+- Compose Alertmanager (null receiver) + Prometheus `alerting` + `host.docker.internal:host-gateway`
+- `pnpm apps:up:nobuild` brings apps up without rebuilding images
 - Prometheus alerts for WS disconnect spikes and platform-ready failures
 - Alert annotations include `runbook_url` → `docs/ops-runbook.md` sections
 - `PLATFORM_READY_COLD_START_GRACE_SEC` suppresses not-ready metrics; `MarketStreamPlatformNotReady` pending `5m`
+- Dashboard shows cold-start grace from `/meta` while platform status is “checking”
+- Unit tests for cold-start metric silence + error JSON `requestId` attach
+- WebSocket `/ready` uses a non-subscriber Redis client (subscriber-mode PING no longer fails ready)
 - Metrics: `marketstream_websocket_disconnects_total`, `marketstream_platform_ready*`
 - Docs: operating, ops-runbook, CONTRIBUTING, SECURITY, ADRs through 006
 - Dependabot for npm + GitHub Actions; prepare-commit-msg strips Cursor co-authors

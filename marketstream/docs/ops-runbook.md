@@ -8,7 +8,7 @@ Reference deploy for demos and local staging. Not multi-region HA.
 cd marketstream
 pnpm apps:up          # infra + bootstrap + apps + web + simulator (builds if needed)
 # When images already exist locally, skip rebuild:
-docker compose --profile apps up -d
+pnpm apps:up:nobuild  # or: docker compose --profile apps up -d --no-build
 pnpm wait:ready       # poll /platform/ready until ok
 pnpm smoke
 pnpm smoke:apps       # compose profile + runbook anchors + Prometheus rules/AM (+ live if API up)

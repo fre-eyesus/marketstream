@@ -15,6 +15,7 @@
     "infra:down": "docker compose down",
     "infra:logs": "docker compose logs -f",
     "apps:up": "docker compose --profile apps up -d --build",
+    "apps:up:nobuild": "docker compose --profile apps up -d --no-build",
     "apps:down": "docker compose --profile apps down",
     "apps:logs": "docker compose --profile apps logs -f",
     "topics": "tsx scripts/create-topics.ts",
