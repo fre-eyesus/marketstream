@@ -78,7 +78,8 @@ paths:
           description: >
             Version, auth mode, authTokenTtlSec, platformReadyColdStartGraceSec,
             platformReadyColdStartRemainingSec, CORS allow/expose headers
-            (includes X-Request-Id), and route hints.
+            (includes X-Request-Id), route hints, and optional
+            ingestRejectsByReason when PROMETHEUS_URL can scrape Prometheus.
   /openapi.yaml:
     get:
       tags: [system]

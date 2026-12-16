@@ -31,6 +31,7 @@ function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     LAST_TICK_TTL_SEC: 86400,
     LAST_BAR_TTL_SEC: 86400,
     API_RATE_LIMIT_PER_SEC: 50,
+    PROMETHEUS_URL: "",
     kafkaBrokers: ["localhost:19092"],
     dotenvPath: null,
     platformReadyUrls: "mock=http://127.0.0.1:9/ready",
@@ -114,6 +115,62 @@ test("GET /platform/ready leaves gauges untouched during cold-start grace", asyn
     assert.ok(body.coldStartRemainingSec > 0);
     assert.equal(readySets, 0, "ready gauge must stay untouched in grace");
     assert.equal(failureIncs, 0, "failure counter must stay untouched in grace");
+  } finally {
+    await close();
+  }
+});
+
+test("GET /meta includes Prometheus ingest reject totals when configured", async () => {
+  const { server } = createApp(
+    testConfig({ PROMETHEUS_URL: "http://prometheus.test" }),
+    {
+      db: stubDb(),
+      redis: stubRedis(),
+      fetchIngestRejectsFn: async (url) => {
+        assert.equal(url, "http://prometheus.test");
+        return {
+          byReason: { invalid: 2, rate_limit: 9 },
+          source: "prometheus",
+          scrapedAt: "2026-05-01T12:00:00.000Z",
+        };
+      },
+    }
+  );
+  const { base, close } = await listen(server);
+  try {
+    const res = await fetch(`${base}/meta`);
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as {
+      prometheusUrlConfigured: boolean;
+      ingestRejectsByReason: Record<string, number>;
+      ingestRejectsSource: string;
+      ingestRejectsScrapedAt: string;
+    };
+    assert.equal(body.prometheusUrlConfigured, true);
+    assert.deepEqual(body.ingestRejectsByReason, {
+      invalid: 2,
+      rate_limit: 9,
+    });
+    assert.equal(body.ingestRejectsSource, "prometheus");
+    assert.equal(body.ingestRejectsScrapedAt, "2026-05-01T12:00:00.000Z");
+  } finally {
+    await close();
+  }
+});
+
+test("GET /meta omits ingest rejects when Prometheus scrape fails", async () => {
+  const { server } = createApp(testConfig({ PROMETHEUS_URL: "http://down" }), {
+    db: stubDb(),
+    redis: stubRedis(),
+    fetchIngestRejectsFn: async () => null,
+  });
+  const { base, close } = await listen(server);
+  try {
+    const res = await fetch(`${base}/meta`);
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as Record<string, unknown>;
+    assert.equal(body.prometheusUrlConfigured, true);
+    assert.equal(body.ingestRejectsByReason, undefined);
   } finally {
     await close();
   }

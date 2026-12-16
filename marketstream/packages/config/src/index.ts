@@ -63,6 +63,12 @@ const EnvSchema = z.object({
   LAST_BAR_TTL_SEC: z.coerce.number().int().nonnegative().default(86_400),
   /** Max API mutating requests per client IP per second (0 disables). */
   API_RATE_LIMIT_PER_SEC: z.coerce.number().int().nonnegative().default(50),
+  /**
+   * Optional Prometheus base URL for enriching GET /meta with ingest reject
+   * totals (CORS-free for the dashboard). Empty disables the scrape.
+   * Compose default: http://prometheus:9090
+   */
+  PROMETHEUS_URL: z.string().default(""),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema> & {

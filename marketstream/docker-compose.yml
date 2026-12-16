@@ -185,6 +185,8 @@ services:
       <<: *app-environment
       API_PORT: "3001"
       PLATFORM_READY_URLS: ingestion=http://ingestion:3003/ready,websocket=http://websocket:3002/ready,processor=http://processor:9102/ready,alert-worker=http://alert-worker:9105/ready
+      # Optional CORS-free ingest reject totals on GET /meta (empty disables).
+      PROMETHEUS_URL: ${PROMETHEUS_URL:-http://prometheus:9090}
     deploy:
       resources: *app-resources
     ports:

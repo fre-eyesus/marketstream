@@ -10,6 +10,7 @@
 - Alert last-price edge keys expire; worker refreshes rule cache on an interval
 
 ### Product
+- API `/meta` optionally scrapes Prometheus for `ingestRejectsByReason` (CORS-free; `PROMETHEUS_URL`)
 - Auth-lite email sessions with sliding TTL, logout, and logout-all
 - `/auth/me` returns `{ user, expiresIn, activeSessions }`; dashboard shows session countdown + device count
 - Seeded demo / trader / observer accounts

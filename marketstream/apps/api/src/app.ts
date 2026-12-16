@@ -61,6 +61,7 @@ import {
   isWithinColdStartGrace,
   platformReadyMetricUpdate,
 } from "./request-helpers.js";
+import { fetchIngestRejectsFromPrometheus } from "./prometheus-rejects.js";
 
 const ALLOWED_BAR_INTERVALS = new Set(["1s", "1m", "5m", "1h"]);
 
@@ -165,6 +166,8 @@ export type CreateAppOptions = {
   checkPlatformReadyFn?: (
     platformReadyUrls: string
   ) => Promise<PlatformReadinessReport>;
+  /** Inject Prometheus ingest-reject scrape (defaults to live fetch). */
+  fetchIngestRejectsFn?: typeof fetchIngestRejectsFromPrometheus;
   db?: DbPool;
   redis?: RedisClient;
 };
@@ -184,6 +187,8 @@ export function createApp(
   const platformMetrics = options.platformMetrics;
   const checkPlatform =
     options.checkPlatformReadyFn ?? checkPlatformGatewayReady;
+  const fetchIngestRejects =
+    options.fetchIngestRejectsFn ?? fetchIngestRejectsFromPrometheus;
   const tokenTtl = config.AUTH_TOKEN_TTL_SEC;
   const coldStartGraceMs =
     config.PLATFORM_READY_COLD_START_GRACE_SEC * 1000;
@@ -247,6 +252,7 @@ export function createApp(
           processStartedAt,
           coldStartGraceMs
         );
+        const ingestRejects = await fetchIngestRejects(config.PROMETHEUS_URL);
         sendJson(res, 200, {
           name: "marketstream",
           service: "api",
@@ -256,6 +262,14 @@ export function createApp(
           platformReadyColdStartGraceSec:
             config.PLATFORM_READY_COLD_START_GRACE_SEC,
           platformReadyColdStartRemainingSec: coldStartRemainingSec,
+          prometheusUrlConfigured: Boolean(config.PROMETHEUS_URL.trim()),
+          ...(ingestRejects
+            ? {
+                ingestRejectsByReason: ingestRejects.byReason,
+                ingestRejectsSource: ingestRejects.source,
+                ingestRejectsScrapedAt: ingestRejects.scrapedAt,
+              }
+            : {}),
           cors: {
             allowOrigin: "*",
             allowHeaders: [
