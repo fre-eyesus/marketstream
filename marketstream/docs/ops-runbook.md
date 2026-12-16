@@ -83,7 +83,17 @@ disables each. Simulator and `pnpm benchmark` forward `INGESTION_API_KEY` as `X-
 
 ### Exercise `INGESTION_API_KEY` (no secrets in git)
 
-Default Compose leaves the gate **off**. To drill locally without committing a key:
+Default Compose leaves the gate **off**. Prefer the one-shot drill helper (generates a
+disposable key, recreates ingestion+simulator, runs `smoke:ingest-gate` gate-on, then
+tears the gate back down — never prints the key):
+
+```bash
+pnpm drill:ingest-gate
+# Leave gate on after the probe (manual tear-down later):
+DRILL_KEEP_GATE=1 pnpm drill:ingest-gate
+```
+
+Manual equivalent without the helper:
 
 ```bash
 # Disposable shell-only key (never commit / never paste into .env.example):
@@ -97,8 +107,8 @@ unset INGESTION_API_KEY
 docker compose --profile apps up -d --force-recreate --no-deps --no-build ingestion simulator
 ```
 
-`pnpm smoke:ingest-gate` never prints the key. With the gate off it only asserts
-unauthenticated POST still works plus docs/hygiene checks.
+`pnpm smoke:ingest-gate` / `pnpm drill:ingest-gate` never print the key. With the gate
+off, smoke only asserts unauthenticated POST still works plus docs/hygiene checks.
 
 **Duplicate bar volume** — should not happen after claim tables; check `marketstream_processor_tick_duplicates_total`.
 

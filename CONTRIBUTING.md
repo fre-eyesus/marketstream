@@ -22,6 +22,7 @@ RUN_INTEGRATION=1 pnpm test:integration   # requires infra
 pnpm smoke                                # requires running services
 pnpm smoke:apps                           # compose/config (+ live if API up)
 pnpm smoke:ingest-gate                    # API-key gate hygiene (+ live if up)
+pnpm drill:ingest-gate                    # disposable-key live gate-on drill (Compose)
 pnpm am:silence                           # Alertmanager drill silences
 pnpm obs:recreate                         # refresh Prom/Grafana/AM mounts
 ```

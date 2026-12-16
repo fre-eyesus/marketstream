@@ -23,3 +23,4 @@ Email security concerns to the repository maintainer. Do not open public issues 
 - Do not commit Slack webhook URLs, Prometheus remote_write tokens, or `INGESTION_API_KEY` values.
 - Prefer shell exports / files outside the repo (`PROMETHEUS_REMOTE_WRITE_FILE`, staging Slack drill in `docs/ops-runbook.md`).
 - Validate gate docs without printing secrets: `pnpm smoke:ingest-gate`.
+- Live gate-on drill with a disposable shell key: `pnpm drill:ingest-gate` (never commits the key).

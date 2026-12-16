@@ -247,6 +247,26 @@ fi
 bash "$INGEST_GATE"
 echo "ingest gate smoke helper ok"
 
+echo "== ingest gate drill helper =="
+DRILL_GATE="$ROOT/scripts/drill-ingest-gate.sh"
+if [[ ! -x "$DRILL_GATE" ]]; then
+  echo "drill-ingest-gate missing or not executable: $DRILL_GATE" >&2
+  exit 1
+fi
+if ! grep -q 'drill:ingest-gate' "$ROOT/package.json"; then
+  echo "package.json missing drill:ingest-gate script" >&2
+  exit 1
+fi
+if ! grep -q 'openssl rand' "$DRILL_GATE"; then
+  echo "drill-ingest-gate should generate a disposable key" >&2
+  exit 1
+fi
+if ! grep -q 'pnpm drill:ingest-gate' "$RUNBOOK"; then
+  echo "ops-runbook should document drill:ingest-gate" >&2
+  exit 1
+fi
+echo "ingest gate drill helper ok"
+
 if [[ "${SMOKE_REQUIRE_AM_WEBHOOK:-0}" == "1" ]]; then
   if [[ -z "${ALERTMANAGER_WEBHOOK_URL:-}" && -z "${ALERTMANAGER_SLACK_API_URL:-}" ]]; then
     echo "SMOKE_REQUIRE_AM_WEBHOOK=1 but neither ALERTMANAGER_SLACK_API_URL nor ALERTMANAGER_WEBHOOK_URL is set" >&2

@@ -31,6 +31,7 @@
     "smoke": "bash scripts/smoke.sh",
     "smoke:apps": "bash scripts/smoke-apps.sh",
     "smoke:ingest-gate": "bash scripts/smoke-ingest-gate.sh",
+    "drill:ingest-gate": "bash scripts/drill-ingest-gate.sh",
     "am:silence": "bash scripts/am-silence.sh",
     "wait:ready": "bash scripts/wait-ready.sh",
     "reset:demo": "bash scripts/reset-demo.sh",
