@@ -946,19 +946,6 @@ export function MarketDashboard({
                 .join(", ")}
             </span>
           )}
-          {ingestRejectTotal > 0 && (
-            <>
-              <span className="meta"> · </span>
-              <button
-                type="button"
-                className="linkish"
-                onClick={() => void copySilenceCmd()}
-                title={silenceCmd}
-              >
-                {silenceCmdCopied ? "Copied silence_cmd" : "Copy silence_cmd"}
-              </button>
-            </>
-          )}
         </div>
       </div>
 
@@ -989,10 +976,21 @@ export function MarketDashboard({
           href={prometheusAlertsUrl}
           target="_blank"
           rel="noreferrer"
-          title="Prometheus alert state (copy silence_cmd from reject-spike)"
+          title="Prometheus alert state (reject-spike silence_cmd mirrors GET /meta rejectSpikeSilenceCmd)"
         >
           Prometheus alerts
         </a>
+        <span className="ops-sep" aria-hidden="true">
+          ·
+        </span>
+        <button
+          type="button"
+          className="linkish"
+          onClick={() => void copySilenceCmd()}
+          title={`From GET /meta rejectSpikeSilenceCmd when available: ${silenceCmd}`}
+        >
+          {silenceCmdCopied ? "Copied silence_cmd" : "Copy silence_cmd"}
+        </button>
       </nav>
 
       <div className="grid" style={{ marginTop: "1rem" }}>

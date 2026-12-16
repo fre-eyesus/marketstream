@@ -312,6 +312,10 @@ if ! grep -q 'Copy silence_cmd' "$DASHBOARD"; then
   echo "MarketDashboard missing Copy silence_cmd control" >&2
   exit 1
 fi
+if ! grep -q 'ops-links' "$DASHBOARD" || ! grep -A40 'Observability deep links' "$DASHBOARD" | grep -q 'Copy silence_cmd'; then
+  echo "MarketDashboard should expose Copy silence_cmd in ops-links (always, not only when rejects > 0)" >&2
+  exit 1
+fi
 if ! grep -q 'rejectSpikeSilenceCmd' "$ROOT/apps/api/src/app.ts"; then
   echo "API /meta missing rejectSpikeSilenceCmd" >&2
   exit 1
@@ -416,6 +420,30 @@ if [[ "${SMOKE_REQUIRE_AM_WEBHOOK:-0}" == "1" ]]; then
   echo "Alertmanager notify URL is set (notify profile gate)"
 fi
 
+echo "== Grafana / runbook silence UX (static) =="
+DASH_JSON="$ROOT/infrastructure/grafana/dashboards/platform-sli.json"
+if [[ ! -f "$DASH_JSON" ]]; then
+  echo "missing Platform SLI dashboard JSON: $DASH_JSON" >&2
+  exit 1
+fi
+if ! grep -q 'localhost:9093/#/silences' "$DASH_JSON"; then
+  echo "Platform SLI dashboard missing Alertmanager silences link" >&2
+  exit 1
+fi
+if ! grep -q 'Silence UX / runbook' "$DASH_JSON"; then
+  echo "Platform SLI dashboard missing Silence UX panel" >&2
+  exit 1
+fi
+if ! grep -q 'rejectSpikeSilenceCmd' "$DASH_JSON"; then
+  echo "Platform SLI silence UX should prefer GET /meta rejectSpikeSilenceCmd" >&2
+  exit 1
+fi
+if ! grep -q 'rejectSpikeSilenceCmd' "$RUNBOOK"; then
+  echo "ops-runbook should document GET /meta rejectSpikeSilenceCmd as canonical mute cmd" >&2
+  exit 1
+fi
+echo "grafana + runbook prefer /meta rejectSpikeSilenceCmd"
+
 GRAFANA_URL="${GRAFANA_URL:-http://localhost:3005}"
 echo "== optional Grafana =="
 if curl -sf "$GRAFANA_URL/api/health" >/dev/null 2>&1; then
@@ -425,18 +453,6 @@ if curl -sf "$GRAFANA_URL/api/health" >/dev/null 2>&1; then
     echo "grafana Platform SLI dashboard visible"
   else
     echo "grafana up but Platform SLI dashboard not found yet (provisioning lag?)" >&2
-  fi
-  DASH_JSON="$ROOT/infrastructure/grafana/dashboards/platform-sli.json"
-  if [[ -f "$DASH_JSON" ]]; then
-    if ! grep -q 'localhost:9093/#/silences' "$DASH_JSON"; then
-      echo "Platform SLI dashboard missing Alertmanager silences link" >&2
-      exit 1
-    fi
-    if ! grep -q 'Silence UX / runbook' "$DASH_JSON"; then
-      echo "Platform SLI dashboard missing Silence UX panel" >&2
-      exit 1
-    fi
-    echo "grafana Platform SLI silence UX links present"
   fi
 else
   echo "Grafana not up — skipped UI check"
