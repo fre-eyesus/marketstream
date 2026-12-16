@@ -45,6 +45,10 @@ idle flush, and DB outage rejection.
 - WebSocket server protocol-pings clients (`WEBSOCKET_PING_INTERVAL_MS`) and terminates missed pongs.
 - WebSocket disconnects are counted (`marketstream_websocket_disconnects_total{reason}`) with a Prometheus spike alert.
 - `/platform/ready` updates `marketstream_platform_ready` / `_failures_total` for gateway alerting.
+  Failed checks do not publish `ready=0` or increment failures during
+  `PLATFORM_READY_COLD_START_GRACE_SEC` (default 120s); the
+  `MarketStreamPlatformNotReady` alert waits `for: 5m` after the gauge is `0`.
+- Alert rules carry `runbook_url` annotations into `docs/ops-runbook.md#…` sections.
 - Alert triggers dedupe on `(alert_id, ts)` so Kafka retries do not double-insert.
 - HTTP ingestion E2E: `apps/ingestion/src/e2e.integration.test.ts` (spawn ingestion+processor).
 - Auth-lite: email login issues Redis bearer sessions; alert CRUD/triggers are owner-scoped.
