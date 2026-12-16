@@ -75,6 +75,32 @@ function formatExpiresIn(seconds: number): string {
   return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
 }
 
+/** Prefer CORS-exposed header, then JSON body `requestId` for support correlation. */
+function readRequestId(
+  res: Response,
+  body?: { requestId?: string }
+): string | null {
+  const header = res.headers.get("X-Request-Id") ?? res.headers.get("x-request-id");
+  if (header && header.trim()) return header.trim();
+  if (typeof body?.requestId === "string" && body.requestId.trim()) {
+    return body.requestId.trim();
+  }
+  return null;
+}
+
+function formatApiError(
+  fallback: string,
+  res: Response,
+  body?: { error?: string; requestId?: string }
+): { message: string; requestId: string | null } {
+  const requestId = readRequestId(res, body);
+  const base = body?.error ?? fallback;
+  return {
+    message: requestId ? `${base} (request ${requestId})` : base,
+    requestId,
+  };
+}
+
 export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -92,6 +118,8 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [threshold, setThreshold] = useState("190");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lastRequestId, setLastRequestId] = useState<string | null>(null);
+  const [requestIdCopied, setRequestIdCopied] = useState(false);
   const [platformReady, setPlatformReady] = useState<
     "unknown" | "ready" | "degraded"
   >("unknown");
@@ -100,6 +128,10 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   );
   const [tokenCopied, setTokenCopied] = useState(false);
   const [wsPeers, setWsPeers] = useState<number | null>(null);
+
+  function rememberRequestId(requestId: string | null) {
+    if (requestId) setLastRequestId(requestId);
+  }
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -369,9 +401,19 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
         body: JSON.stringify({ email: loginEmail.trim() }),
       });
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Login failed (${res.status})`);
+        const body = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          requestId?: string;
+        };
+        const formatted = formatApiError(
+          `Login failed (${res.status})`,
+          res,
+          body
+        );
+        rememberRequestId(formatted.requestId);
+        throw new Error(formatted.message);
       }
+      rememberRequestId(readRequestId(res));
       const session = (await res.json()) as {
         token: string;
         expiresIn?: number;
@@ -451,9 +493,19 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
         }),
       });
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Create failed (${res.status})`);
+        const body = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          requestId?: string;
+        };
+        const formatted = formatApiError(
+          `Create failed (${res.status})`,
+          res,
+          body
+        );
+        rememberRequestId(formatted.requestId);
+        throw new Error(formatted.message);
       }
+      rememberRequestId(readRequestId(res));
       await refreshRules(token);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -472,9 +524,19 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Delete failed (${res.status})`);
+        const body = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          requestId?: string;
+        };
+        const formatted = formatApiError(
+          `Delete failed (${res.status})`,
+          res,
+          body
+        );
+        rememberRequestId(formatted.requestId);
+        throw new Error(formatted.message);
       }
+      rememberRequestId(readRequestId(res));
       await refreshRules(token);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -504,6 +566,17 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       window.setTimeout(() => setTokenCopied(false), 2_000);
     } catch {
       setError("Could not copy token to clipboard");
+    }
+  }
+
+  async function copyLastRequestId() {
+    if (!lastRequestId) return;
+    try {
+      await navigator.clipboard.writeText(lastRequestId);
+      setRequestIdCopied(true);
+      window.setTimeout(() => setRequestIdCopied(false), 2_000);
+    } catch {
+      setError("Could not copy request id to clipboard");
     }
   }
 
@@ -563,9 +636,23 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
               Auth-lite: try demo@marketstream.local,
               trader@marketstream.local, or observer@marketstream.local
             </p>
+            {error && <p className="form-error">{error}</p>}
           </div>
         )}
       </section>
+
+      {lastRequestId && (
+        <p className="meta request-id-row" title="Last API X-Request-Id for support correlation">
+          Last request id: <code>{lastRequestId}</code>{" "}
+          <button
+            type="button"
+            className="linkish"
+            onClick={() => void copyLastRequestId()}
+          >
+            {requestIdCopied ? "Copied" : "Copy"}
+          </button>
+        </p>
+      )}
 
       <div className="status-row">
         <div className="status">

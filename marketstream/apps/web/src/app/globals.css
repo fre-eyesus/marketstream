@@ -225,6 +225,29 @@ th {
   font-size: 0.9rem;
 }
 
+.request-id-row {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  word-break: break-all;
+}
+
+.request-id-row code {
+  font: inherit;
+  color: var(--text);
+}
+
+button.linkish {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 table button {
   font: inherit;
   cursor: pointer;
