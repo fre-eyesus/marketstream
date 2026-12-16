@@ -24,3 +24,4 @@ Email security concerns to the repository maintainer. Do not open public issues 
 - Prefer shell exports / files outside the repo (`PROMETHEUS_REMOTE_WRITE_FILE`, staging Slack drill in `docs/ops-runbook.md`).
 - Validate gate docs without printing secrets: `pnpm smoke:ingest-gate`.
 - Live gate-on drill with a disposable shell key: `pnpm drill:ingest-gate` (never commits the key).
+- Nightly CI uses `DRILL_SKIP_SIMULATOR=1` and the same disposable-key path; keys stay in the job env only.
