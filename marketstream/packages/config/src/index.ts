@@ -43,6 +43,16 @@ const EnvSchema = z.object({
     .default(120),
   /** Max tick posts per client IP per second (0 disables). */
   INGESTION_RATE_LIMIT_PER_SEC: z.coerce.number().int().nonnegative().default(200),
+  /**
+   * Optional shared secret for POST /ticks. Empty disables the gate.
+   * Clients send `X-API-Key` or `Authorization: Bearer <key>`.
+   */
+  INGESTION_API_KEY: z.string().default(""),
+  /**
+   * Optional comma-separated client IP allowlist for POST /ticks.
+   * Empty disables. Matches first X-Forwarded-For hop or socket address.
+   */
+  INGESTION_IP_ALLOWLIST: z.string().default(""),
   /** Redis TTL for open-bar keys (seconds). 0 disables expiry. */
   OPEN_BAR_TTL_SEC: z.coerce.number().int().nonnegative().default(86_400),
   /** Redis TTL for alert last-price edge state (seconds). 0 disables expiry. */

@@ -214,6 +214,9 @@ services:
     environment:
       <<: *app-environment
       INGESTION_PORT: "3003"
+      # Optional gates (empty = off). Set in .env for staging; do not commit secrets.
+      INGESTION_API_KEY: ${INGESTION_API_KEY:-}
+      INGESTION_IP_ALLOWLIST: ${INGESTION_IP_ALLOWLIST:-}
     deploy:
       resources: *app-resources
     ports:
@@ -342,6 +345,7 @@ services:
       SIM_READY_URL: http://ingestion:3003/ready
       SIM_READY_TIMEOUT_MS: "60000"
       SIM_INTERVAL_MS: "250"
+      INGESTION_API_KEY: ${INGESTION_API_KEY:-}
     depends_on:
       ingestion:
         condition: service_healthy

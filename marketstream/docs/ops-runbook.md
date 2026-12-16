@@ -63,6 +63,9 @@ Failed `/ready` → **503** with per-dependency `ok` / `latencyMs` / `error`.
 
 **Ingestion 429** — `INGESTION_RATE_LIMIT_PER_SEC` (default 200/IP/s); raise for benchmarks.
 
+**Ingestion 401/403** — optional `INGESTION_API_KEY` / `INGESTION_IP_ALLOWLIST` gates. Empty
+disables each. Simulator and `pnpm benchmark` forward `INGESTION_API_KEY` as `X-API-Key`.
+
 **Duplicate bar volume** — should not happen after claim tables; check `marketstream_processor_tick_duplicates_total`.
 
 ## Backup / reset (destructive)

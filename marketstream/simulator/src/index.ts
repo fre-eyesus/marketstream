@@ -48,12 +48,21 @@ async function waitForReady(url: string, timeoutMs: number): Promise<void> {
   throw new Error(`Timed out waiting for ingestion ready: ${url}`);
 }
 
+function ingestHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  const apiKey = process.env.INGESTION_API_KEY?.trim();
+  if (apiKey) headers["X-API-Key"] = apiKey;
+  return headers;
+}
+
 async function postTick(body: string): Promise<Response> {
   let attempt = 0;
   while (true) {
     const res = await fetch(ingestionUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: ingestHeaders(),
       body,
     });
     if (res.ok || (res.status < 500 && res.status !== 429) || attempt >= maxRetries) {

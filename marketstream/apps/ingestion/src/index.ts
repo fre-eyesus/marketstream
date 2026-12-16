@@ -11,7 +11,12 @@ import { createLogger } from "@marketstream/logger";
 import { MetricsRegistry, startMetricsServer } from "@marketstream/metrics";
 import { TickSchema } from "@marketstream/schemas";
 import {
+  clientIpFromHeaders,
   createFixedWindowRateLimiter,
+  isApiKeyValid,
+  isIpAllowed,
+  parseIpAllowlist,
+  readIngestApiKey,
   runReadinessChecks,
 } from "@marketstream/shared";
 
@@ -30,6 +35,8 @@ const rateLimiter = createFixedWindowRateLimiter(
   config.INGESTION_RATE_LIMIT_PER_SEC,
   1000
 );
+const ipAllowlist = parseIpAllowlist(config.INGESTION_IP_ALLOWLIST);
+const apiKeyExpected = config.INGESTION_API_KEY;
 
 async function main(): Promise<void> {
   const kafka = createKafkaClient({
@@ -56,7 +63,10 @@ async function main(): Promise<void> {
     const url = new URL(req.url ?? "/", "http://localhost");
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Content-Type, X-API-Key, Authorization"
+    );
     res.on("finish", () => {
       if (url.pathname === "/health" || url.pathname === "/ready") return;
       log.info("http", {
@@ -98,10 +108,33 @@ async function main(): Promise<void> {
     }
 
     if (req.method === "POST" && url.pathname === "/ticks") {
-      const clientKey =
-        (req.headers["x-forwarded-for"] as string | undefined)?.split(",")[0]?.trim() ||
-        req.socket.remoteAddress ||
-        "unknown";
+      const clientKey = clientIpFromHeaders(
+        req.headers["x-forwarded-for"] as string | undefined,
+        req.socket.remoteAddress
+      );
+      if (!isIpAllowed(clientKey, ipAllowlist)) {
+        ticksRejected.inc({ reason: "ip_deny" });
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            accepted: false,
+            error: "Client IP not allowlisted",
+          })
+        );
+        return;
+      }
+      const providedKey = readIngestApiKey(req.headers);
+      if (!isApiKeyValid(providedKey, apiKeyExpected)) {
+        ticksRejected.inc({ reason: "unauthorized" });
+        res.writeHead(401, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            accepted: false,
+            error: "Invalid or missing API key",
+          })
+        );
+        return;
+      }
       if (!rateLimiter.allow(clientKey)) {
         ticksRejected.inc({ reason: "rate_limit" });
         res.writeHead(429, {
@@ -186,7 +219,11 @@ async function main(): Promise<void> {
   });
 
   server.listen(config.INGESTION_PORT, () => {
-    log.info("Ingestion listening", { port: config.INGESTION_PORT });
+    log.info("Ingestion listening", {
+      port: config.INGESTION_PORT,
+      apiKeyGate: Boolean(apiKeyExpected.trim()),
+      ipAllowlist: ipAllowlist ? ipAllowlist.size : 0,
+    });
   });
 
   const shutdown = async () => {

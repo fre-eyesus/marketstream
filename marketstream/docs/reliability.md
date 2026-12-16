@@ -71,6 +71,7 @@ API/processor/web Docker images build locally.
 ## Remaining (beyond MVP)
 
 - Auth-lite is email-only (no passwords/OAuth); tokens are opaque Redis sessions, not JWTs. `/auth/me` reports `activeSessions` (pruned index count) so operators can spot multi-device demos.
+- Ingestion may require `INGESTION_API_KEY` / `INGESTION_IP_ALLOWLIST` (both off by default); rejects count as `unauthorized` / `ip_deny`.
 - Single-node Compose is the reference deploy (see [ops-runbook.md](./ops-runbook.md)); no multi-region HA.
 - Alert previous-price advance is still at-least-once (duplicate Kafka alert emits possible if Redis publish succeeds after a crash mid-emit before price commit — DB trigger rows stay unique).
 - Alertmanager defaults to a **null receiver** (UI only); set `ALERTMANAGER_SLACK_API_URL` (native `slack_configs`) or `ALERTMANAGER_WEBHOOK_URL` for paging.

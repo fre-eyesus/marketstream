@@ -52,9 +52,14 @@ async function main(): Promise<void> {
         source: "benchmark",
       });
 
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      const apiKey = process.env.INGESTION_API_KEY?.trim();
+      if (apiKey) headers["X-API-Key"] = apiKey;
       const res = await fetch(`http://localhost:${port}/ticks`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(tick),
       });
       if (res.ok) ok += 1;

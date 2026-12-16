@@ -24,6 +24,7 @@
 - Compose `--profile apps` with bootstrap, resource limits, and service images
 - GHCR publish workflow; CI integration job on master
 - Ingestion/API CORS, body size caps, per-IP rate limits
+- Optional ingestion `INGESTION_API_KEY` + `INGESTION_IP_ALLOWLIST` gates (off by default)
 - API CORS exposes `X-Request-Id` for browser correlation; error JSON includes `requestId`
 - Dashboard shows last `X-Request-Id` after API errors (copy for support)
 - Simulator waits for ingestion `/ready` before the tick loop; retries on 429/5xx; `SIM_SYMBOLS` override

@@ -58,7 +58,7 @@ Ingestion (`http://localhost:3003`):
 |--------|------|-------------|
 | GET | `/health` | Liveness |
 | GET | `/ready` | Kafka readiness |
-| POST | `/ticks` | Accept a tick JSON body (`Content-Type: application/json`, max ~64KB, rate-limited per IP) |
+| POST | `/ticks` | Accept a tick JSON body (`Content-Type: application/json`, max ~64KB, rate-limited per IP). Optional gates: `INGESTION_API_KEY` (`X-API-Key` or Bearer) and `INGESTION_IP_ALLOWLIST` (403 when denied). |
 
 WebSocket HTTP (`http://localhost:3002`): `/health`, `/ready` (Redis).
 WS clients may send `{ "action": "ping" }` and receive `{ channel: "system", data: { message: "pong" } }`.

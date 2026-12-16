@@ -24,6 +24,8 @@ function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     PLATFORM_READY_URLS: "mock=http://127.0.0.1:9/ready",
     PLATFORM_READY_COLD_START_GRACE_SEC: 120,
     INGESTION_RATE_LIMIT_PER_SEC: 200,
+    INGESTION_API_KEY: "",
+    INGESTION_IP_ALLOWLIST: "",
     OPEN_BAR_TTL_SEC: 86400,
     ALERT_LAST_PRICE_TTL_SEC: 86400,
     LAST_TICK_TTL_SEC: 86400,
