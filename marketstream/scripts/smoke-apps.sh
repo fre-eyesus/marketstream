@@ -320,6 +320,10 @@ if ! grep -q 'rejectSpikeSilenceCmd' "$ROOT/apps/api/src/app.ts"; then
   echo "API /meta missing rejectSpikeSilenceCmd" >&2
   exit 1
 fi
+if ! grep -q 'schemas/Meta' "$ROOT/docs/openapi.yaml" || ! grep -q 'rejectSpikeSilenceCmd:' "$ROOT/docs/openapi.yaml"; then
+  echo "openapi.yaml missing Meta.rejectSpikeSilenceCmd schema" >&2
+  exit 1
+fi
 echo "reject-spike silence_cmd ok (alert + dashboard + shared + /meta)"
 
 echo "== Alertmanager silence helper =="
@@ -343,6 +347,19 @@ if [[ ! -x "$DRILL_AM_SILENCE" ]]; then
 fi
 if ! grep -q 'drill:am-silence' "$ROOT/package.json"; then
   echo "package.json missing drill:am-silence script" >&2
+  exit 1
+fi
+META_SILENCE_CMD="$ROOT/scripts/meta-silence-cmd.sh"
+if [[ ! -x "$META_SILENCE_CMD" ]]; then
+  echo "meta-silence-cmd helper missing or not executable: $META_SILENCE_CMD" >&2
+  exit 1
+fi
+if ! grep -q 'meta:silence-cmd' "$ROOT/package.json"; then
+  echo "package.json missing meta:silence-cmd script" >&2
+  exit 1
+fi
+if ! grep -q 'rejectSpikeSilenceCmd' "$META_SILENCE_CMD"; then
+  echo "meta-silence-cmd should read rejectSpikeSilenceCmd from /meta" >&2
   exit 1
 fi
 if ! grep -q 'Drill silences' "$RUNBOOK"; then
