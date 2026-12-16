@@ -16,8 +16,31 @@ const prices = new Map<string, number>(
 );
 
 const intervalMs = Number(process.env.SIM_INTERVAL_MS ?? 250);
+const maxRetries = Math.max(0, Number(process.env.SIM_MAX_RETRIES ?? 3));
 const ingestionUrl =
   process.env.INGESTION_URL ?? `http://localhost:${config.INGESTION_PORT}/ticks`;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function postTick(body: string): Promise<Response> {
+  let attempt = 0;
+  while (true) {
+    const res = await fetch(ingestionUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+    if (res.ok || (res.status < 500 && res.status !== 429) || attempt >= maxRetries) {
+      return res;
+    }
+    attempt += 1;
+    const retryAfter = Number(res.headers.get("retry-after") ?? 0);
+    const backoffMs = Math.max(retryAfter * 1000, 50 * 2 ** (attempt - 1));
+    await sleep(backoffMs);
+  }
+}
 
 async function sendTick(symbol: string): Promise<void> {
   const prev = prices.get(symbol) ?? 100;
@@ -34,12 +57,7 @@ async function sendTick(symbol: string): Promise<void> {
     source: "simulator",
   });
 
-  const res = await fetch(ingestionUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(tick),
-  });
-
+  const res = await postTick(JSON.stringify(tick));
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`ingestion rejected tick: ${res.status} ${text}`);
@@ -50,6 +68,7 @@ async function main(): Promise<void> {
   log.info("Simulator started", {
     symbols,
     intervalMs,
+    maxRetries,
     ingestionUrl,
   });
 
