@@ -79,11 +79,34 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [threshold, setThreshold] = useState("190");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [platformReady, setPlatformReady] = useState<
+    "unknown" | "ready" | "degraded"
+  >("unknown");
 
   useEffect(() => {
     const saved = window.localStorage.getItem(TOKEN_KEY);
     if (saved) setToken(saved);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function pollPlatform() {
+      try {
+        const res = await fetch(`${apiUrl}/platform/ready`);
+        const body = (await res.json().catch(() => ({}))) as { ok?: boolean };
+        if (cancelled) return;
+        setPlatformReady(body.ok === true ? "ready" : "degraded");
+      } catch {
+        if (!cancelled) setPlatformReady("degraded");
+      }
+    }
+    void pollPlatform();
+    const timer = window.setInterval(() => void pollPlatform(), 15_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [apiUrl]);
 
   useEffect(() => {
     if (!token) {
@@ -351,11 +374,23 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
         )}
       </section>
 
-      <div className="status">
-        <span className={`dot ${connected ? "live" : ""}`} />
-        {connected
-          ? "Live stream connected"
-          : "Connecting to websocket… (auto-retry)"}
+      <div className="status-row">
+        <div className="status">
+          <span className={`dot ${connected ? "live" : ""}`} />
+          {connected
+            ? "Live stream connected"
+            : "Connecting to websocket… (auto-retry)"}
+        </div>
+        <div className="status">
+          <span
+            className={`dot ${platformReady === "ready" ? "live" : ""}`}
+          />
+          {platformReady === "ready"
+            ? "Platform ready"
+            : platformReady === "degraded"
+              ? "Platform degraded"
+              : "Checking platform…"}
+        </div>
       </div>
 
       <div className="grid" style={{ marginTop: "1rem" }}>
