@@ -39,6 +39,23 @@ if [[ -f "$SEC_MD" ]] && ! grep -q 'INGESTION_API_KEY' "$SEC_MD"; then
   echo "SECURITY.md missing INGESTION_API_KEY hygiene note" >&2
   exit 1
 fi
+if [[ -f "$SEC_MD" ]]; then
+  if ! grep -q 'SMOKE_REQUIRE_AM_WEBHOOK' "$SEC_MD"; then
+    echo "SECURITY.md should document staging Slack drill via SMOKE_REQUIRE_AM_WEBHOOK" >&2
+    exit 1
+  fi
+  if ! grep -qi 'staging Slack' "$SEC_MD" && ! grep -qi 'staging-only' "$SEC_MD"; then
+    echo "SECURITY.md should keep staging Slack webhook drills out of git" >&2
+    exit 1
+  fi
+fi
+# Placeholders like XXX/YYY/ZZZ or … are fine; reject long real-looking path tokens.
+if grep -hE 'hooks\.slack\.com/services/' "$ENV_EX" "$SEC_MD" 2>/dev/null \
+  | grep -vE 'XXX|YYY|ZZZ|\.\.\.|…' \
+  | grep -qE 'services/[A-Za-z0-9_-]{8,}'; then
+  echo "committed files must not contain real Slack webhook path segments" >&2
+  exit 1
+fi
 if ! grep -q 'X-API-Key' "$OPENAPI"; then
   echo "openapi.yaml missing X-API-Key for /ticks" >&2
   exit 1
