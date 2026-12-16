@@ -36,6 +36,7 @@ Send `Authorization: Bearer <token>` on owned routes.
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/alerts` | Your alert rules (`?all=1` includes disabled) |
+| GET | `/alerts/:id` | Fetch one of **your** alert rules |
 | POST | `/alerts` | Create alert `{ symbol, condition, threshold }` for **you** |
 | DELETE | `/alerts/:id` | Soft-disable **your** alert |
 | GET | `/alerts/triggers?symbol=&limit=` | Your recent fired alerts |
