@@ -32,3 +32,19 @@ groups:
           severity: warning
         annotations:
           summary: "WebSocket clients disconnecting at {{ $value }}/s"
+
+      - alert: MarketStreamPlatformNotReady
+        expr: marketstream_platform_ready == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API platform-ready gauge reports not ready"
+
+      - alert: MarketStreamPlatformReadyFailureSpike
+        expr: rate(marketstream_platform_ready_failures_total[5m]) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Platform-ready checks failing at {{ $value }}/s"

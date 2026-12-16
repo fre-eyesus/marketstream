@@ -6,9 +6,20 @@ import { checkRedis } from "@marketstream/redis";
 import { createApp } from "./app.js";
 
 const config = loadConfig();
-const { server, db, redis, log } = createApp(config);
 const metrics = new MetricsRegistry();
 metrics.gauge("marketstream_api_up", "API process up").set({}, 1);
+const platformReady = metrics.gauge(
+  "marketstream_platform_ready",
+  "1 when last /platform/ready check succeeded"
+);
+const platformReadyFailures = metrics.counter(
+  "marketstream_platform_ready_failures_total",
+  "Count of /platform/ready checks that failed"
+);
+const { server, db, redis, log } = createApp(config, {
+  ready: platformReady,
+  failures: platformReadyFailures,
+});
 startMetricsServer(metrics, 9103, {
   service: "api",
   probes: [

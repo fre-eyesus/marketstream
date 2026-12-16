@@ -131,7 +131,16 @@ async function requireUser(
   return sessionToUser(session);
 }
 
-export function createApp(config: AppConfig): {
+export type PlatformReadyMetrics = {
+  /** 1 when last /platform/ready check succeeded, else 0. */
+  ready: { set: (labels: Record<string, string>, value: number) => void };
+  failures: { inc: (labels?: Record<string, string>, by?: number) => void };
+};
+
+export function createApp(
+  config: AppConfig,
+  platformMetrics?: PlatformReadyMetrics
+): {
   server: Server;
   db: DbPool;
   redis: RedisClient;
@@ -231,6 +240,12 @@ export function createApp(config: AppConfig): {
         const report = await checkPlatformGatewayReady(
           config.platformReadyUrls
         );
+        if (platformMetrics) {
+          platformMetrics.ready.set({}, report.ok ? 1 : 0);
+          if (!report.ok) {
+            platformMetrics.failures.inc({});
+          }
+        }
         sendJson(res, report.ok ? 200 : 503, report);
         return;
       }
