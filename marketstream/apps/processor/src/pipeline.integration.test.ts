@@ -387,6 +387,12 @@ test(
       assert.equal(open.volume, 4);
       assert.equal(duplicates, 1);
 
+      const tickCount = await db.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM ticks WHERE symbol = $1`,
+        [symbol]
+      );
+      assert.equal(Number(tickCount.rows[0]?.count ?? 0), 1);
+
       await pipeline.flushAll();
       const bar = await waitFor("flushed open bar", async () => {
         const rows = await getRecentBars(db, symbol, DEFAULT_BAR_INTERVAL, 5);
@@ -399,6 +405,9 @@ test(
       await clearOpenBar(redis, symbol, DEFAULT_BAR_INTERVAL).catch(() => undefined);
       await db
         .query(`DELETE FROM bar_tick_applies WHERE symbol = $1`, [symbol])
+        .catch(() => undefined);
+      await db
+        .query(`DELETE FROM tick_ingest_applies WHERE symbol = $1`, [symbol])
         .catch(() => undefined);
       await db.query(`DELETE FROM bars WHERE symbol = $1`, [symbol]).catch(() => undefined);
       await db.query(`DELETE FROM ticks WHERE symbol = $1`, [symbol]).catch(() => undefined);

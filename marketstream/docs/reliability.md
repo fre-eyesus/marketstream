@@ -12,6 +12,7 @@
 - **Bucket roll**: a newer 1s bucket flushes the previous open bar (DB upsert, Kafka `market.bars`, Redis last-bar + pub/sub), then opens the new bucket.
 - **Late ticks**: ticks whose bucket is older than the current open bar are merged into the closed bar via `mergeLateTickIntoBar` (OHLC merge, additive volume). Kafka is not re-emitted for every late tick.
 - **Tick apply claims**: every bar path (open / update / roll / late) claims once in `bar_tick_applies` via `tickApplyKey`. Redeliveries skip bar mutation; claims are released if processing fails so Kafka retry can succeed.
+- **Tick ingest claims**: `insertTick` claims `tick_ingest_applies` so redelivered ticks do not duplicate Timescale rows.
 - **Idle flush**: a timer (`BAR_IDLE_FLUSH_MS`, default 500) flushes open bars whose bucket ended at least `BAR_IDLE_GRACE_MS` (default 250) ago, so sparse symbols still close bars without waiting for the next tick.
 
 Invalid ticks are skipped without failing the handler. DB / Redis / Kafka write errors reject the handler so Kafka does not commit a lost tick.

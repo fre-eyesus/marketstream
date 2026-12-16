@@ -46,12 +46,38 @@ export async function listInstruments(db: DbPool | DbClient): Promise<Instrument
   }));
 }
 
-export async function insertTick(db: DbPool | DbClient, tick: Tick): Promise<void> {
-  await db.query(
-    `INSERT INTO ticks (symbol, price, volume, ts, source)
-     VALUES ($1, $2, $3, $4, $5)`,
-    [tick.symbol, tick.price, tick.volume, tick.ts, tick.source]
+/**
+ * Insert a tick row once per `tickApplyKey`. Returns false on redelivery.
+ * Releases the ingest claim if the ticks insert fails so Kafka retry can proceed.
+ */
+export async function insertTick(
+  db: DbPool | DbClient,
+  tick: Tick
+): Promise<boolean> {
+  const key = tickApplyKey(tick);
+  const claim = await db.query(
+    `INSERT INTO tick_ingest_applies (tick_key, symbol, ts)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (tick_key) DO NOTHING
+     RETURNING tick_key`,
+    [key, tick.symbol, tick.ts]
   );
+  if ((claim.rowCount ?? 0) === 0) {
+    return false;
+  }
+  try {
+    await db.query(
+      `INSERT INTO ticks (symbol, price, volume, ts, source)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [tick.symbol, tick.price, tick.volume, tick.ts, tick.source]
+    );
+  } catch (error) {
+    await db
+      .query(`DELETE FROM tick_ingest_applies WHERE tick_key = $1`, [key])
+      .catch(() => undefined);
+    throw error;
+  }
+  return true;
 }
 
 export async function insertBar(db: DbPool | DbClient, bar: Bar): Promise<void> {
