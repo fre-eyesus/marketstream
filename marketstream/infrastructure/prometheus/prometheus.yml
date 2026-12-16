@@ -3,18 +3,36 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-  - job_name: ingestion
+  # Local `pnpm dev:services` (containers scrape the host)
+  - job_name: ingestion-host
     static_configs:
       - targets: ["host.docker.internal:9101"]
-  - job_name: processor
+  - job_name: processor-host
     static_configs:
       - targets: ["host.docker.internal:9102"]
-  - job_name: api
+  - job_name: api-host
     static_configs:
       - targets: ["host.docker.internal:9103"]
-  - job_name: websocket
+  - job_name: websocket-host
     static_configs:
       - targets: ["host.docker.internal:9104"]
-  - job_name: alert-worker
+  - job_name: alert-worker-host
     static_configs:
       - targets: ["host.docker.internal:9105"]
+
+  # Compose `--profile apps` (scrape sibling containers)
+  - job_name: ingestion
+    static_configs:
+      - targets: ["ingestion:9101"]
+  - job_name: processor
+    static_configs:
+      - targets: ["processor:9102"]
+  - job_name: api
+    static_configs:
+      - targets: ["api:9103"]
+  - job_name: websocket
+    static_configs:
+      - targets: ["websocket:9104"]
+  - job_name: alert-worker
+    static_configs:
+      - targets: ["alert-worker:9105"]

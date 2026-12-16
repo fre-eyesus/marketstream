@@ -1,5 +1,6 @@
 FROM node:22-alpine AS base
 WORKDIR /app
+RUN apk add --no-cache wget
 RUN corepack enable
 
 FROM base AS deps

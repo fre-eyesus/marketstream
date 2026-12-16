@@ -5,16 +5,30 @@ on:
     branches: [master, main]
     paths:
       - "marketstream/apps/**/Dockerfile"
+      - "marketstream/infrastructure/docker/**"
       - "marketstream/docker-compose.yml"
+      - "marketstream/package.json"
+      - "marketstream/pnpm-lock.yaml"
       - ".github/workflows/docker.yml"
   pull_request:
     paths:
       - "marketstream/apps/**/Dockerfile"
+      - "marketstream/infrastructure/docker/**"
       - "marketstream/docker-compose.yml"
+      - "marketstream/package.json"
+      - "marketstream/pnpm-lock.yaml"
       - ".github/workflows/docker.yml"
 
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+
 jobs:
-  dockerfiles:
+  compose:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -28,6 +42,57 @@ jobs:
           test -f apps/processor/Dockerfile
           test -f apps/websocket/Dockerfile
           test -f apps/alert-worker/Dockerfile
+          test -f apps/web/Dockerfile
+          test -f infrastructure/docker/Dockerfile.tools
           test -f docker-compose.yml
       - name: Compose config
-        run: docker compose config --quiet
+        run: docker compose --profile apps config --quiet
+
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            file: apps/api/Dockerfile
+          - name: ingestion
+            file: apps/ingestion/Dockerfile
+          - name: processor
+            file: apps/processor/Dockerfile
+          - name: websocket
+            file: apps/websocket/Dockerfile
+          - name: alert-worker
+            file: apps/alert-worker/Dockerfile
+          - name: web
+            file: apps/web/Dockerfile
+          - name: tools
+            file: infrastructure/docker/Dockerfile.tools
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_PREFIX }}/${{ matrix.name }}
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest,enable={{is_default_branch}}
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: marketstream
+          file: marketstream/${{ matrix.file }}
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
