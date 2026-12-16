@@ -158,6 +158,37 @@ export async function mergeLateTickIntoBar(
   );
 }
 
+export async function getRecentTicks(
+  db: DbPool | DbClient,
+  symbol: string,
+  limit = 50
+): Promise<Tick[]> {
+  const safeLimit = Math.min(Math.max(1, Math.floor(limit)), 500);
+  const result = await db.query<{
+    symbol: string;
+    price: string;
+    volume: string;
+    ts: Date;
+    source: string;
+  }>(
+    `SELECT symbol, price, volume, ts, source
+     FROM ticks
+     WHERE symbol = $1
+     ORDER BY ts DESC
+     LIMIT $2`,
+    [symbol, safeLimit]
+  );
+
+  return result.rows.map((row) => ({
+    type: "tick" as const,
+    symbol: row.symbol,
+    price: Number(row.price),
+    volume: Number(row.volume),
+    ts: row.ts.toISOString(),
+    source: row.source,
+  }));
+}
+
 export async function getRecentBars(
   db: DbPool | DbClient,
   symbol: string,
