@@ -7,7 +7,17 @@ x-app-environment: &app-environment
   AUTH_TOKEN_TTL_SEC: "86400"
   BAR_IDLE_FLUSH_MS: "500"
   BAR_IDLE_GRACE_MS: "250"
+  OPEN_BAR_TTL_SEC: "86400"
+  ALERT_LAST_PRICE_TTL_SEC: "86400"
   MARKETSTREAM_SKIP_DOTENV: "1"
+
+x-app-resources: &app-resources
+  limits:
+    cpus: "1.0"
+    memory: 512M
+  reservations:
+    cpus: "0.1"
+    memory: 128M
 
 services:
   postgres:
@@ -105,6 +115,8 @@ services:
       <<: *app-environment
       API_PORT: "3001"
       PLATFORM_READY_URLS: ingestion=http://ingestion:3003/ready,websocket=http://websocket:3002/ready,processor=http://processor:9102/ready,alert-worker=http://alert-worker:9105/ready
+    deploy:
+      resources: *app-resources
     ports:
       - "3001:3001"
       - "9103:9103"
@@ -131,6 +143,8 @@ services:
     environment:
       <<: *app-environment
       INGESTION_PORT: "3003"
+    deploy:
+      resources: *app-resources
     ports:
       - "3003:3003"
       - "9101:9101"
@@ -152,6 +166,8 @@ services:
       dockerfile: apps/processor/Dockerfile
     environment:
       <<: *app-environment
+    deploy:
+      resources: *app-resources
     ports:
       - "9102:9102"
     depends_on:
@@ -177,6 +193,8 @@ services:
     environment:
       <<: *app-environment
       WEBSOCKET_PORT: "3002"
+    deploy:
+      resources: *app-resources
     ports:
       - "3002:3002"
       - "9104:9104"
@@ -198,6 +216,8 @@ services:
       dockerfile: apps/alert-worker/Dockerfile
     environment:
       <<: *app-environment
+    deploy:
+      resources: *app-resources
     ports:
       - "9105:9105"
     depends_on:
