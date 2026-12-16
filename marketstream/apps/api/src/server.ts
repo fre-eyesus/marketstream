@@ -17,8 +17,10 @@ const platformReadyFailures = metrics.counter(
   "Count of /platform/ready checks that failed"
 );
 const { server, db, redis, log } = createApp(config, {
-  ready: platformReady,
-  failures: platformReadyFailures,
+  platformMetrics: {
+    ready: platformReady,
+    failures: platformReadyFailures,
+  },
 });
 startMetricsServer(metrics, 9103, {
   service: "api",

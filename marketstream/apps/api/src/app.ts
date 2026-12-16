@@ -35,7 +35,10 @@ import {
   type AlertRule,
   type User,
 } from "@marketstream/schemas";
-import { createFixedWindowRateLimiter } from "@marketstream/shared";
+import {
+  createFixedWindowRateLimiter,
+  type PlatformReadinessReport,
+} from "@marketstream/shared";
 import {
   clearAllSessions,
   clearSession,
@@ -47,7 +50,10 @@ import {
   storeSession,
   touchSession,
 } from "./auth.js";
-import { checkApiReady, checkPlatformGatewayReady } from "./ready.js";
+import {
+  checkApiReady,
+  checkPlatformGatewayReady,
+} from "./ready.js";
 import {
   attachRequestIdToErrorBody,
   coldStartGraceRemainingSec,
@@ -150,9 +156,21 @@ export type PlatformReadyMetrics = {
   failures: { inc: (labels?: Record<string, string>, by?: number) => void };
 };
 
+export type CreateAppOptions = {
+  platformMetrics?: PlatformReadyMetrics;
+  /** Override process start time (ms since epoch) for cold-start grace tests. */
+  processStartedAtMs?: number;
+  /** Inject platform-ready checker (defaults to HTTP gateway aggregation). */
+  checkPlatformReadyFn?: (
+    platformReadyUrls: string
+  ) => Promise<PlatformReadinessReport>;
+  db?: DbPool;
+  redis?: RedisClient;
+};
+
 export function createApp(
   config: AppConfig,
-  platformMetrics?: PlatformReadyMetrics
+  options: CreateAppOptions = {}
 ): {
   server: Server;
   db: DbPool;
@@ -160,12 +178,15 @@ export function createApp(
   log: Logger;
 } {
   const log = createLogger({ service: "api", level: config.LOG_LEVEL });
-  const db = createPool(config.DATABASE_URL);
-  const redis = createRedisClient(config.REDIS_URL);
+  const db = options.db ?? createPool(config.DATABASE_URL);
+  const redis = options.redis ?? createRedisClient(config.REDIS_URL);
+  const platformMetrics = options.platformMetrics;
+  const checkPlatform =
+    options.checkPlatformReadyFn ?? checkPlatformGatewayReady;
   const tokenTtl = config.AUTH_TOKEN_TTL_SEC;
   const coldStartGraceMs =
     config.PLATFORM_READY_COLD_START_GRACE_SEC * 1000;
-  const processStartedAt = Date.now();
+  const processStartedAt = options.processStartedAtMs ?? Date.now();
   const rateLimiter = createFixedWindowRateLimiter(
     config.API_RATE_LIMIT_PER_SEC,
     1000
@@ -270,9 +291,7 @@ export function createApp(
       }
 
       if (req.method === "GET" && url.pathname === "/platform/ready") {
-        const report = await checkPlatformGatewayReady(
-          config.platformReadyUrls
-        );
+        const report = await checkPlatform(config.platformReadyUrls);
         const coldStartRemainingSec = coldStartGraceRemainingSec(
           processStartedAt,
           coldStartGraceMs
