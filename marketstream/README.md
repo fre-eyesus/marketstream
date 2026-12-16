@@ -51,7 +51,7 @@ See [operating](docs/operating.md), [reliability](docs/reliability.md), [archite
 | alert-worker | — | Rule evaluation |
 | simulator | — | Synthetic ticks |
 
-Metrics / status ports: `9101`–`9105` (`/metrics`, `/health`, `/ready`). Prometheus: `9090`.
+Metrics / status ports: `9101`–`9105` (`/metrics`, `/health`, `/ready`). Prometheus: `9090`. Grafana: `3005` (Platform SLI dashboard). Alertmanager: `9093`.
 Check service readiness with `curl -s localhost:3001/ready`, or the whole stack with `curl -s localhost:3001/platform/ready`.
 
 ## Scripts

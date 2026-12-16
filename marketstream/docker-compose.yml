@@ -126,6 +126,25 @@ services:
       - alertmanager_data:/alertmanager
     entrypoint: ["/bin/sh", "/entrypoint.sh"]
 
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: marketstream-grafana
+    ports:
+      - "3005:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/platform-sli.json
+    volumes:
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
   bootstrap:
     profiles: ["apps"]
     image: marketstream-tools:local
@@ -320,3 +339,4 @@ volumes:
   redpanda_data:
   prometheus_data:
   alertmanager_data:
+  grafana_data:

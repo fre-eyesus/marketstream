@@ -125,3 +125,21 @@ Recording rule `marketstream:platform_ready_probe:success == 0` for 5m (blackbox
 `/platform/ready`). Confirm blackbox (`:9115`) and Prometheus scrape job `blackbox-platform`;
 then triage like platform-not-ready. Recording rules also expose
 `marketstream:platform_ready:ratio` and `marketstream:scrape_up:ratio`.
+
+## Observability UIs
+
+| UI | URL | Notes |
+|----|-----|--------|
+| Prometheus | http://localhost:9090 | Graph / Alerts; see queries below |
+| Alertmanager | http://localhost:9093 | Firings (null receiver by default) |
+| Grafana | http://localhost:3005 | Provisioned **MarketStream Platform SLI** dashboard (anonymous Viewer; admin/`admin` by default) |
+| Blackbox | http://localhost:9115 | Probe exporter status |
+
+### PromQL shortcuts (Prometheus UI)
+
+```promql
+marketstream:platform_ready:ratio
+marketstream:platform_ready_probe:success
+marketstream:platform_ready_probe:latency_seconds
+marketstream:scrape_up:ratio
+```

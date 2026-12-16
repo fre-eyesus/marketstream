@@ -33,6 +33,7 @@
 - Compose Alertmanager (null receiver by default) + optional `ALERTMANAGER_WEBHOOK_URL` Slack/HTTP paging
 - Prometheus `alerting` + `host.docker.internal:host-gateway`
 - Blackbox exporter probes `/platform/ready`; recording rules `marketstream:platform_ready*` / `scrape_up:ratio`
+- Compose Grafana (`:3005`) with provisioned Platform SLI dashboard (ready ratio, blackbox latency)
 - `pnpm apps:up:nobuild` + pinned `image: marketstream-*:local`; `pnpm apps:tag:local` retags older builds
 - Prometheus alerts for WS disconnect spikes, platform-ready failures, and blackbox probe down
 - Alert annotations include `runbook_url` → `docs/ops-runbook.md` sections

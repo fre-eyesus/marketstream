@@ -18,6 +18,7 @@ expected=(
   api
   blackbox
   bootstrap
+  grafana
   ingestion
   postgres
   processor
@@ -92,6 +93,23 @@ done
 
 PROM_URL="${PROM_URL:-http://localhost:9090}"
 AM_URL="${AM_URL:-http://localhost:9093}"
+
+echo "== Grafana platform SLI dashboard =="
+GF_DASH="$ROOT/infrastructure/grafana/dashboards/platform-sli.json"
+GF_DS="$ROOT/infrastructure/grafana/provisioning/datasources/datasource.yml"
+if [[ ! -f "$GF_DASH" ]] || ! grep -q 'marketstream:platform_ready:ratio' "$GF_DASH"; then
+  echo "missing Grafana panel for marketstream:platform_ready:ratio in $GF_DASH" >&2
+  exit 1
+fi
+if ! grep -q 'marketstream:platform_ready_probe:latency_seconds' "$GF_DASH"; then
+  echo "missing Grafana panel for blackbox latency in $GF_DASH" >&2
+  exit 1
+fi
+if [[ ! -f "$GF_DS" ]] || ! grep -q 'prometheus:9090' "$GF_DS"; then
+  echo "missing Grafana Prometheus datasource provisioning" >&2
+  exit 1
+fi
+echo "grafana platform SLI dashboard + datasource ok"
 
 echo "== Alertmanager webhook template =="
 AM_TPL="$ROOT/infrastructure/prometheus/alertmanager-webhook.yml.tpl"
