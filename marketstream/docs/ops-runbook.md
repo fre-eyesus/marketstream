@@ -166,6 +166,8 @@ marketstream:platform_ready:ratio
 marketstream:platform_ready_probe:success
 marketstream:platform_ready_probe:latency_seconds
 marketstream:scrape_up:ratio
+marketstream:websocket_disconnects:rate5m
+marketstream:ingestion_rejects:rate5m
 ```
 
 ### Local retention + remote write

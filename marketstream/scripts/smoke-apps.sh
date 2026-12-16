@@ -140,11 +140,27 @@ if ! grep -q 'marketstream:platform_ready_probe:latency_seconds' "$GF_DASH"; the
   echo "missing Grafana panel for blackbox latency in $GF_DASH" >&2
   exit 1
 fi
+if ! grep -q 'marketstream:websocket_disconnects:rate5m' "$GF_DASH"; then
+  echo "missing Grafana panel for WS disconnects in $GF_DASH" >&2
+  exit 1
+fi
+if ! grep -q 'marketstream:ingestion_rejects:rate5m' "$GF_DASH"; then
+  echo "missing Grafana panel for ingestion rejects in $GF_DASH" >&2
+  exit 1
+fi
 if [[ ! -f "$GF_DS" ]] || ! grep -q 'prometheus:9090' "$GF_DS"; then
   echo "missing Grafana Prometheus datasource provisioning" >&2
   exit 1
 fi
 echo "grafana platform SLI dashboard + datasource ok"
+RR="$ROOT/infrastructure/prometheus/recording-rules.yml"
+for rule in marketstream:websocket_disconnects:rate5m marketstream:ingestion_rejects:rate5m; do
+  if ! grep -q "$rule" "$RR"; then
+    echo "missing recording rule $rule in $RR" >&2
+    exit 1
+  fi
+done
+echo "disconnect/reject recording rules ok"
 
 echo "== Alertmanager webhook / slack templates =="
 AM_TPL="$ROOT/infrastructure/prometheus/alertmanager-webhook.yml.tpl"

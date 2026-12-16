@@ -23,3 +23,13 @@ groups:
       - record: marketstream:platform_ready_probe:latency_seconds
         expr: |
           max(probe_duration_seconds{job="blackbox-platform"}) or vector(0)
+
+      # WS disconnect rate (matches MarketStreamWebsocketDisconnectSpike window).
+      - record: marketstream:websocket_disconnects:rate5m
+        expr: |
+          sum(rate(marketstream_websocket_disconnects_total[5m])) or vector(0)
+
+      # Ingestion reject rate (matches MarketStreamIngestionRejectSpike window).
+      - record: marketstream:ingestion_rejects:rate5m
+        expr: |
+          sum(rate(marketstream_ingestion_ticks_rejected_total[5m])) or vector(0)
