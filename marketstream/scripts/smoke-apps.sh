@@ -189,6 +189,27 @@ if ! grep -q 'ALERTMANAGER_SLACK_API_URL' "$AM_ENTRY"; then
   exit 1
 fi
 echo "webhook + slack templates + entrypoint ok"
+
+echo "== Alertmanager silence helper =="
+AM_SILENCE="$ROOT/scripts/am-silence.sh"
+if [[ ! -x "$AM_SILENCE" ]]; then
+  echo "am-silence helper missing or not executable: $AM_SILENCE" >&2
+  exit 1
+fi
+if ! grep -q 'api/v2/silences' "$AM_SILENCE"; then
+  echo "am-silence helper missing silences API usage" >&2
+  exit 1
+fi
+if ! grep -q 'am:silence' "$ROOT/package.json"; then
+  echo "package.json missing am:silence script" >&2
+  exit 1
+fi
+if ! grep -q 'Drill silences' "$RUNBOOK"; then
+  echo "ops-runbook missing Drill silences section" >&2
+  exit 1
+fi
+echo "am-silence helper + runbook ok"
+
 if [[ "${SMOKE_REQUIRE_AM_WEBHOOK:-0}" == "1" ]]; then
   if [[ -z "${ALERTMANAGER_WEBHOOK_URL:-}" && -z "${ALERTMANAGER_SLACK_API_URL:-}" ]]; then
     echo "SMOKE_REQUIRE_AM_WEBHOOK=1 but neither ALERTMANAGER_SLACK_API_URL nor ALERTMANAGER_WEBHOOK_URL is set" >&2

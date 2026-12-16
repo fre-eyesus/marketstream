@@ -147,6 +147,21 @@ pnpm infra:up
 Do **not** paste webhook URLs into chat logs, PR descriptions, or committed
 docs. Rotate the staging webhook after the drill if it was shared orally.
 
+### Drill silences (no Slack secrets)
+
+Mute noisy rules during a load or staging drill without changing `alerts.yml`
+or configuring external paging. Uses Alertmanager’s HTTP API only:
+
+```bash
+pnpm am:silence create --alertname MarketStreamIngestionRejectSpike --duration 30m \
+  --comment 'ingest load drill'
+pnpm am:silence list
+pnpm am:silence expire <silence-id>
+```
+
+`ALERTMANAGER_URL` defaults to `http://localhost:9093`. Silences expire
+automatically at the end of `--duration` (e.g. `30m`, `1h`, `2h30m`).
+
 ### MarketStreamServiceDown
 
 `up == 0` for 2m. Confirm the scrape job target in `infrastructure/prometheus/prometheus.yml`,
