@@ -27,6 +27,12 @@ const EnvSchema = z.object({
   /** Auth-lite bearer token TTL in seconds (default 24h). */
   AUTH_TOKEN_TTL_SEC: z.coerce.number().int().positive().default(86_400),
   /**
+   * Max concurrent Redis sessions per user. On login, stale index members are
+   * pruned then lowest-TTL (least-recently touched) sessions are evicted so
+   * demo/smoke multi-login cannot inflate `activeSessions` unbounded.
+   */
+  AUTH_MAX_SESSIONS_PER_USER: z.coerce.number().int().positive().default(8),
+  /**
    * Comma-separated platform ready targets: `name=url` or bare URL.
    * Example: `ingestion=http://localhost:3003/ready,processor=http://localhost:9102/ready`
    */

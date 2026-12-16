@@ -21,6 +21,7 @@ function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     BAR_IDLE_FLUSH_MS: 500,
     BAR_IDLE_GRACE_MS: 250,
     AUTH_TOKEN_TTL_SEC: 86400,
+    AUTH_MAX_SESSIONS_PER_USER: 8,
     PLATFORM_READY_URLS: "mock=http://127.0.0.1:9/ready",
     PLATFORM_READY_COLD_START_GRACE_SEC: 120,
     INGESTION_RATE_LIMIT_PER_SEC: 200,

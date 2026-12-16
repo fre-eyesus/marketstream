@@ -5,6 +5,7 @@ x-app-environment: &app-environment
   KAFKA_BROKERS: redpanda:9092
   LOG_LEVEL: info
   AUTH_TOKEN_TTL_SEC: "86400"
+  AUTH_MAX_SESSIONS_PER_USER: "8"
   BAR_IDLE_FLUSH_MS: "500"
   BAR_IDLE_GRACE_MS: "250"
   OPEN_BAR_TTL_SEC: "86400"

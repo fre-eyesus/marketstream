@@ -141,6 +141,40 @@ export async function countUserSessions(
   return alive;
 }
 
+/**
+ * Prune expired index members, then evict lowest-TTL sessions until
+ * `maxSessions` remain. Sliding TTL makes lowest remaining TTL ≈ LRU.
+ * Returns the live session count after enforcement.
+ */
+export async function enforceSessionCap(
+  redis: RedisClient,
+  userId: string,
+  maxSessions: number
+): Promise<number> {
+  if (maxSessions < 1) {
+    throw new Error("maxSessions must be >= 1");
+  }
+  await countUserSessions(redis, userId);
+  const indexKey = RedisKeys.authUserSessions(userId);
+  const tokens = await redis.smembers(indexKey);
+  if (tokens.length <= maxSessions) return tokens.length;
+
+  const scored: Array<{ token: string; ttl: number }> = [];
+  for (const token of tokens) {
+    const ttl = await redis.ttl(RedisKeys.authSession(token));
+    scored.push({ token, ttl: ttl > 0 ? ttl : 0 });
+  }
+  scored.sort((a, b) => a.ttl - b.ttl);
+  const toEvict = scored.slice(0, scored.length - maxSessions);
+  const multi = redis.multi();
+  for (const { token } of toEvict) {
+    multi.del(RedisKeys.authSession(token));
+    multi.srem(indexKey, token);
+  }
+  await multi.exec();
+  return maxSessions;
+}
+
 export function sessionToUser(session: SessionRecord): User {
   return {
     id: session.userId,

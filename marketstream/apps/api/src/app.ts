@@ -45,6 +45,7 @@ import {
   clearSession,
   countUserSessions,
   createToken,
+  enforceSessionCap,
   loadSession,
   readBearerToken,
   sessionExpiresIn,
@@ -191,6 +192,7 @@ export function createApp(
   const fetchIngestRejects =
     options.fetchIngestRejectsFn ?? fetchIngestRejectsFromPrometheus;
   const tokenTtl = config.AUTH_TOKEN_TTL_SEC;
+  const maxSessionsPerUser = config.AUTH_MAX_SESSIONS_PER_USER;
   const coldStartGraceMs =
     config.PLATFORM_READY_COLD_START_GRACE_SEC * 1000;
   const processStartedAt = options.processStartedAtMs ?? Date.now();
@@ -260,6 +262,7 @@ export function createApp(
           version: "0.1.0",
           auth: "lite-email",
           authTokenTtlSec: tokenTtl,
+          authMaxSessionsPerUser: maxSessionsPerUser,
           platformReadyColdStartGraceSec:
             config.PLATFORM_READY_COLD_START_GRACE_SEC,
           platformReadyColdStartRemainingSec: coldStartRemainingSec,
@@ -360,7 +363,11 @@ export function createApp(
         }
         const token = createToken();
         await storeSession(redis, token, user, tokenTtl);
-        const activeSessions = await countUserSessions(redis, user.id);
+        const activeSessions = await enforceSessionCap(
+          redis,
+          user.id,
+          maxSessionsPerUser
+        );
         sendJson(res, 200, {
           token,
           expiresIn: tokenTtl,
