@@ -1,3 +1,9 @@
+# Dependabot PRs should stay green against CI (build/typecheck/test + smoke-config).
+# Nightly ops (.github/workflows/nightly-ops.yml) additionally drills:
+#   - am-silence-drill  (ephemeral Alertmanager create→expire)
+#   - ingest-gate-drill (Compose tools+ingestion; DRILL_SKIP_SIMULATOR=1)
+# Re-run those workflows via workflow_dispatch after Alertmanager / ingestion /
+# Compose image bumps that Dependabot may open here.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -20,6 +26,8 @@ updates:
     open-pull-requests-limit: 5
 
   # Compose image tags under marketstream/docker-compose.yml (prom/grafana/etc.).
+  # After prometheus/alertmanager/grafana bumps, also verify nightly am-silence
+  # + ingest-gate drills (see header comment).
   - package-ecosystem: docker
     directory: /marketstream
     schedule:
