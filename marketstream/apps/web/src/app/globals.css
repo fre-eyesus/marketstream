@@ -69,6 +69,30 @@ main {
   align-items: center;
 }
 
+.ops-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  align-items: center;
+  margin-top: 0.65rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.ops-links a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ops-links a:hover {
+  color: var(--text);
+}
+
+.ops-sep {
+  color: var(--line);
+}
+
 .status {
   display: inline-flex;
   align-items: center;

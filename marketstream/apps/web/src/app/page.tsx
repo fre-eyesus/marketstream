@@ -4,6 +4,10 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:3002";
 const INGESTION_URL =
   process.env.NEXT_PUBLIC_INGESTION_URL ?? "http://localhost:3003";
+const GRAFANA_URL =
+  process.env.NEXT_PUBLIC_GRAFANA_URL ?? "http://localhost:3005";
+const ALERTMANAGER_URL =
+  process.env.NEXT_PUBLIC_ALERTMANAGER_URL ?? "http://localhost:9093";
 
 async function getInstruments() {
   try {
@@ -38,6 +42,8 @@ export default async function HomePage() {
         apiUrl={API_URL}
         wsUrl={WS_URL}
         ingestionUrl={INGESTION_URL}
+        grafanaUrl={GRAFANA_URL}
+        alertmanagerUrl={ALERTMANAGER_URL}
       />
     </main>
   );

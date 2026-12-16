@@ -63,6 +63,8 @@ type Props = {
   apiUrl: string;
   wsUrl: string;
   ingestionUrl: string;
+  grafanaUrl: string;
+  alertmanagerUrl: string;
 };
 
 const TOKEN_KEY = "marketstream.authToken";
@@ -107,7 +109,12 @@ export function MarketDashboard({
   apiUrl,
   wsUrl,
   ingestionUrl,
+  grafanaUrl,
+  alertmanagerUrl,
 }: Props) {
+  const grafanaSliUrl = `${grafanaUrl.replace(/\/$/, "")}/d/marketstream-platform-sli`;
+  const alertmanagerSilencesUrl = `${alertmanagerUrl.replace(/\/$/, "")}/#/silences`;
+
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [expiresIn, setExpiresIn] = useState<number | null>(null);
@@ -918,6 +925,28 @@ export function MarketDashboard({
           )}
         </div>
       </div>
+
+      <nav className="ops-links" aria-label="Observability deep links">
+        <a
+          href={grafanaSliUrl}
+          target="_blank"
+          rel="noreferrer"
+          title="Provisioned Grafana Platform SLI dashboard"
+        >
+          Grafana Platform SLI
+        </a>
+        <span className="ops-sep" aria-hidden="true">
+          ·
+        </span>
+        <a
+          href={alertmanagerSilencesUrl}
+          target="_blank"
+          rel="noreferrer"
+          title="Create or expire Alertmanager silences during reject-spike drills"
+        >
+          Alertmanager silences
+        </a>
+      </nav>
 
       <div className="grid" style={{ marginTop: "1rem" }}>
         {rows.map((instrument) => {

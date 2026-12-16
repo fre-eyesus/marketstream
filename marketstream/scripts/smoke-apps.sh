@@ -158,6 +158,35 @@ if [[ ! -f "$GF_DS" ]] || ! grep -q 'prometheus:9090' "$GF_DS"; then
   exit 1
 fi
 echo "grafana platform SLI dashboard + datasource ok"
+
+echo "== dashboard observability deep-links =="
+WEB_DASH="$ROOT/apps/web/src/components/MarketDashboard.tsx"
+WEB_PAGE="$ROOT/apps/web/src/app/page.tsx"
+ENV_EX="$ROOT/.env.example"
+for f in "$WEB_DASH" "$WEB_PAGE" "$ENV_EX"; do
+  if [[ ! -f "$f" ]]; then
+    echo "missing $f" >&2
+    exit 1
+  fi
+done
+if ! grep -q 'grafanaSliUrl\|marketstream-platform-sli' "$WEB_DASH"; then
+  echo "MarketDashboard missing Grafana Platform SLI deep-link" >&2
+  exit 1
+fi
+if ! grep -q 'alertmanagerSilencesUrl\|/#/silences' "$WEB_DASH"; then
+  echo "MarketDashboard missing Alertmanager silences deep-link" >&2
+  exit 1
+fi
+if ! grep -q 'NEXT_PUBLIC_GRAFANA_URL' "$WEB_PAGE" || ! grep -q 'NEXT_PUBLIC_ALERTMANAGER_URL' "$WEB_PAGE"; then
+  echo "web page missing NEXT_PUBLIC_GRAFANA_URL / NEXT_PUBLIC_ALERTMANAGER_URL wiring" >&2
+  exit 1
+fi
+if ! grep -q 'NEXT_PUBLIC_GRAFANA_URL' "$ENV_EX" || ! grep -q 'NEXT_PUBLIC_ALERTMANAGER_URL' "$ENV_EX"; then
+  echo ".env.example missing dashboard Grafana/Alertmanager URL comments" >&2
+  exit 1
+fi
+echo "dashboard Grafana + Alertmanager deep-links ok"
+
 RR="$ROOT/infrastructure/prometheus/recording-rules.yml"
 for rule in marketstream:websocket_disconnects:rate5m marketstream:ingestion_rejects:rate5m marketstream:ingestion_rejects_by_reason:rate5m; do
   if ! grep -q "$rule" "$RR"; then
