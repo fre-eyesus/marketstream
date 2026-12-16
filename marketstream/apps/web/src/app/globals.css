@@ -90,6 +90,14 @@ main {
   color: var(--text);
 }
 
+.ops-links a:focus-visible,
+.ops-links button.linkish:focus-visible,
+button.linkish:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 .ops-sep {
   color: var(--line);
 }

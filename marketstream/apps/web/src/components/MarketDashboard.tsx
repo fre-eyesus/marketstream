@@ -153,6 +153,7 @@ export function MarketDashboard({
   const [tokenCopied, setTokenCopied] = useState(false);
   const [silenceCmdCopied, setSilenceCmdCopied] = useState(false);
   const [silenceCmd, setSilenceCmd] = useState(REJECT_SPIKE_SILENCE_CMD);
+  const [silenceCmdFromMeta, setSilenceCmdFromMeta] = useState(false);
   const [wsPeers, setWsPeers] = useState<number | null>(null);
   const [ingestRejects, setIngestRejects] = useState<Record<
     string,
@@ -277,6 +278,7 @@ export function MarketDashboard({
           body.rejectSpikeSilenceCmd.trim()
         ) {
           setSilenceCmd(body.rejectSpikeSilenceCmd.trim());
+          setSilenceCmdFromMeta(true);
         }
         if (
           body.ingestRejectsByReason &&
@@ -987,9 +989,18 @@ export function MarketDashboard({
           type="button"
           className="linkish"
           onClick={() => void copySilenceCmd()}
-          title={`From GET /meta rejectSpikeSilenceCmd when available: ${silenceCmd}`}
+          title={
+            silenceCmdFromMeta
+              ? `From GET /meta rejectSpikeSilenceCmd: ${silenceCmd}`
+              : `Shared fallback (API /meta not loaded yet): ${silenceCmd}`
+          }
+          data-silence-source={silenceCmdFromMeta ? "meta" : "shared"}
         >
-          {silenceCmdCopied ? "Copied silence_cmd" : "Copy silence_cmd"}
+          {silenceCmdCopied
+            ? "Copied silence_cmd"
+            : silenceCmdFromMeta
+              ? "Copy silence_cmd"
+              : "Copy silence_cmd (shared)"}
         </button>
       </nav>
 
