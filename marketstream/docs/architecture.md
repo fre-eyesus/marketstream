@@ -12,4 +12,4 @@ MarketStream is an event-driven market data pipeline.
 
 Delivery is **at-least-once** (Kafka auto-commit after handler). Partitioning by symbol keeps per-symbol ordering. Local/prod packaging uses Compose `--profile apps` and GHCR images.
 
-See [reliability.md](./reliability.md) and ADRs `001`–`006`.
+See [reliability.md](./reliability.md) and ADRs `001`–`011`.

@@ -31,6 +31,7 @@
 - Default + seeded symbols include NVDA and META
 
 ### Ops
+- ADR 011: `/meta.rejectSpikeSilenceCmd` is the canonical reject-spike mute; `META_SILENCE_FALLBACK=1` for offline shells
 - Prefer `GET /meta` → `rejectSpikeSilenceCmd` as canonical mute cmd (Grafana + runbook); `pnpm meta:silence-cmd`
 - Dashboard **Copy silence_cmd** always available in ops links (not only when rejects > 0)
 - OpenAPI `Meta` schema documents `rejectSpikeSilenceCmd`

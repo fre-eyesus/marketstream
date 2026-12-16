@@ -88,10 +88,11 @@ API/processor/web Docker images build locally.
   drills with `pnpm am:silence` / `pnpm drill:ingest-gate` without committing secrets.
 - Web dashboard deep-links Grafana SLI, Alertmanager silences, and Prometheus alerts;
   `MarketStreamIngestionRejectSpike` exposes a Prometheus `silence_cmd` annotation.
-- Prefer `GET /meta` → `rejectSpikeSilenceCmd` as the canonical mute command (Grafana
-  silence UX + runbook tables point here). Dashboard **Copy silence_cmd** is always
-  available in ops links (loads `/meta` when present; falls back to the shared
-  constant). Shell helper: `pnpm meta:silence-cmd`.
+- Prefer `GET /meta` → `rejectSpikeSilenceCmd` as the canonical mute command (ADR
+  011; Grafana silence UX + runbook tables point here). Dashboard **Copy silence_cmd**
+  is always available in ops links (loads `/meta` when present; falls back to the
+  shared constant). Shell helper: `pnpm meta:silence-cmd` (offline:
+  `META_SILENCE_FALLBACK=1`).
 - Prefer scoped `apps:rebuild:ui` / `ingestion` / `simulator`; skip
   `apps:rebuild:pipeline` unless processor / websocket / alert-worker changed.
 - Staging Slack webhook drills stay out of git (shell export +
