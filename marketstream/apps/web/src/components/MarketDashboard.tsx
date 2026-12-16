@@ -155,6 +155,9 @@ export function MarketDashboard({
   const [silenceCmd, setSilenceCmd] = useState(REJECT_SPIKE_SILENCE_CMD);
   const [silenceCmdFromMeta, setSilenceCmdFromMeta] = useState(false);
   const [authTokenTtlSec, setAuthTokenTtlSec] = useState<number | null>(null);
+  const [authMaxSessionsPerUser, setAuthMaxSessionsPerUser] = useState<
+    number | null
+  >(null);
   const [wsPeers, setWsPeers] = useState<number | null>(null);
   const [ingestRejects, setIngestRejects] = useState<Record<
     string,
@@ -255,6 +258,7 @@ export function MarketDashboard({
         const res = await fetch(`${apiUrl}/meta`);
         const body = (await res.json().catch(() => ({}))) as {
           authTokenTtlSec?: number;
+          authMaxSessionsPerUser?: number;
           platformReadyColdStartGraceSec?: number;
           platformReadyColdStartRemainingSec?: number;
           rejectSpikeSilenceCmd?: string;
@@ -267,6 +271,13 @@ export function MarketDashboard({
           body.authTokenTtlSec > 0
         ) {
           setAuthTokenTtlSec(Math.floor(body.authTokenTtlSec));
+        }
+        if (
+          typeof body.authMaxSessionsPerUser === "number" &&
+          Number.isFinite(body.authMaxSessionsPerUser) &&
+          body.authMaxSessionsPerUser > 0
+        ) {
+          setAuthMaxSessionsPerUser(Math.floor(body.authMaxSessionsPerUser));
         }
         if (
           typeof body.platformReadyColdStartGraceSec === "number" &&
@@ -802,11 +813,22 @@ export function MarketDashboard({
               {activeSessions !== null && (
                 <span
                   className="meta"
-                  title="Live Redis sessions for this user (after pruning expired tokens)"
+                  title={
+                    authMaxSessionsPerUser !== null
+                      ? `Live Redis sessions (pruned); cap ${authMaxSessionsPerUser} via AUTH_MAX_SESSIONS_PER_USER`
+                      : "Live Redis sessions for this user (after pruning expired tokens)"
+                  }
                 >
                   {" "}
                   · {activeSessions} active session
                   {activeSessions === 1 ? "" : "s"}
+                  {authMaxSessionsPerUser !== null
+                    ? ` / ${authMaxSessionsPerUser}`
+                    : ""}
+                  {authMaxSessionsPerUser !== null &&
+                  activeSessions >= authMaxSessionsPerUser
+                    ? " (at cap)"
+                    : ""}
                 </span>
               )}
             </div>
@@ -851,6 +873,12 @@ export function MarketDashboard({
                 <>
                   {" "}
                   · session TTL {formatExpiresIn(authTokenTtlSec)} (sliding)
+                </>
+              )}
+              {authMaxSessionsPerUser !== null && (
+                <>
+                  {" "}
+                  · max {authMaxSessionsPerUser} sessions/user
                 </>
               )}
             </p>
