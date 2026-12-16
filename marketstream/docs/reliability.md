@@ -56,5 +56,5 @@ RUN_INTEGRATION=1 pnpm test:integration
 
 - Auth-lite is email-only (no passwords/OAuth); tokens are opaque Redis sessions, not JWTs.
 - Dashboard does not open a raw WebSocket assertion in automated tests (fan-out covered via Redis channels the WS layer uses).
-- No aggregated “platform ready” gateway yet (check each service `/ready`).
 - Compose `--profile apps` builds/runs services locally; GHCR push runs on master via `.github/workflows/docker.yml`.
+- Platform gateway: API `GET /platform/ready` aggregates `PLATFORM_READY_URLS`.
