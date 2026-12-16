@@ -52,7 +52,8 @@ paths:
       summary: Aggregated platform readiness
       description: >
         Checks each `PLATFORM_READY_URLS` target `/ready`.
-        Failed checks suppress `marketstream_platform_ready=0` during
+        Response includes `coldStartRemainingSec`. Failed checks suppress
+        `marketstream_platform_ready=0` during
         `PLATFORM_READY_COLD_START_GRACE_SEC` (see `/meta`).
       responses:
         "200":
@@ -67,7 +68,8 @@ paths:
         "200":
           description: >
             Version, auth mode, authTokenTtlSec, platformReadyColdStartGraceSec,
-            CORS allow/expose headers (includes X-Request-Id), and route hints.
+            platformReadyColdStartRemainingSec, CORS allow/expose headers
+            (includes X-Request-Id), and route hints.
   /openapi.yaml:
     get:
       tags: [system]

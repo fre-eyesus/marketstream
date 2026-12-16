@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   attachRequestIdToErrorBody,
+  coldStartGraceRemainingSec,
   isWithinColdStartGrace,
   platformReadyMetricUpdate,
 } from "./request-helpers.js";
@@ -63,4 +64,23 @@ test("isWithinColdStartGrace respects grace window", () => {
   assert.equal(isWithinColdStartGrace(started, 120_000, started + 119_999), true);
   assert.equal(isWithinColdStartGrace(started, 120_000, started + 120_000), false);
   assert.equal(isWithinColdStartGrace(started, 0, started), false);
+});
+
+test("coldStartGraceRemainingSec counts down to zero", () => {
+  const started = 1_000_000;
+  assert.equal(coldStartGraceRemainingSec(started, 120_000, started), 120);
+  assert.equal(coldStartGraceRemainingSec(started, 120_000, started + 1), 120);
+  assert.equal(
+    coldStartGraceRemainingSec(started, 120_000, started + 60_001),
+    60
+  );
+  assert.equal(
+    coldStartGraceRemainingSec(started, 120_000, started + 119_001),
+    1
+  );
+  assert.equal(
+    coldStartGraceRemainingSec(started, 120_000, started + 120_000),
+    0
+  );
+  assert.equal(coldStartGraceRemainingSec(started, 0, started), 0);
 });

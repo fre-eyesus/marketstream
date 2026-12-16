@@ -53,3 +53,14 @@ export function isWithinColdStartGrace(
 ): boolean {
   return nowMs - processStartedAtMs < graceMs;
 }
+
+/** Whole seconds of cold-start grace still remaining (0 when expired). */
+export function coldStartGraceRemainingSec(
+  processStartedAtMs: number,
+  graceMs: number,
+  nowMs: number = Date.now()
+): number {
+  if (graceMs <= 0) return 0;
+  const remainingMs = processStartedAtMs + graceMs - nowMs;
+  return Math.max(0, Math.ceil(remainingMs / 1000));
+}

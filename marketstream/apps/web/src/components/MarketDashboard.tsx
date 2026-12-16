@@ -129,6 +129,9 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [coldStartGraceSec, setColdStartGraceSec] = useState<number | null>(
     null
   );
+  const [coldStartRemainingSec, setColdStartRemainingSec] = useState<
+    number | null
+  >(null);
   const [tokenCopied, setTokenCopied] = useState(false);
   const [wsPeers, setWsPeers] = useState<number | null>(null);
 
@@ -176,13 +179,22 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
         const res = await fetch(`${apiUrl}/meta`);
         const body = (await res.json().catch(() => ({}))) as {
           platformReadyColdStartGraceSec?: number;
+          platformReadyColdStartRemainingSec?: number;
         };
+        if (cancelled) return;
         if (
-          !cancelled &&
           typeof body.platformReadyColdStartGraceSec === "number" &&
           Number.isFinite(body.platformReadyColdStartGraceSec)
         ) {
           setColdStartGraceSec(body.platformReadyColdStartGraceSec);
+        }
+        if (
+          typeof body.platformReadyColdStartRemainingSec === "number" &&
+          Number.isFinite(body.platformReadyColdStartRemainingSec)
+        ) {
+          setColdStartRemainingSec(
+            Math.max(0, Math.floor(body.platformReadyColdStartRemainingSec))
+          );
         }
       } catch {
         /* meta is advisory; platform poll still runs */
@@ -201,6 +213,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
         const res = await fetch(`${apiUrl}/platform/ready`);
         const body = (await res.json().catch(() => ({}))) as {
           ok?: boolean;
+          coldStartRemainingSec?: number;
           dependencies?: Array<{
             name?: string;
             ok?: boolean;
@@ -208,6 +221,14 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
           }>;
         };
         if (cancelled) return;
+        if (
+          typeof body.coldStartRemainingSec === "number" &&
+          Number.isFinite(body.coldStartRemainingSec)
+        ) {
+          setColdStartRemainingSec(
+            Math.max(0, Math.floor(body.coldStartRemainingSec))
+          );
+        }
         if (body.ok === true) {
           setPlatformReady("ready");
           setPlatformHint("All platform dependency /ready probes passed");
@@ -241,6 +262,16 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       window.clearInterval(timer);
     };
   }, [apiUrl]);
+
+  useEffect(() => {
+    if (coldStartRemainingSec === null || coldStartRemainingSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setColdStartRemainingSec((prev) =>
+        prev === null ? prev : Math.max(0, prev - 1)
+      );
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [coldStartRemainingSec === null || coldStartRemainingSec <= 0]);
 
   useEffect(() => {
     if (!token) {
@@ -708,15 +739,32 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
             : platformReady === "degraded"
               ? "Platform degraded"
               : "Checking platform…"}
-          {platformReady === "unknown" && coldStartGraceSec !== null && (
-            <span
-              className="meta"
-              title="API suppresses not-ready Prometheus metrics during this window"
-            >
-              {" "}
-              · cold-start grace {coldStartGraceSec}s
-            </span>
-          )}
+          {platformReady !== "ready" &&
+            coldStartRemainingSec !== null &&
+            coldStartRemainingSec > 0 && (
+              <span
+                className="meta"
+                title={
+                  coldStartGraceSec !== null
+                    ? `API suppresses not-ready Prometheus metrics for ${coldStartGraceSec}s after process start`
+                    : "API suppresses not-ready Prometheus metrics during cold-start grace"
+                }
+              >
+                {" "}
+                · grace {formatExpiresIn(coldStartRemainingSec)} left
+              </span>
+            )}
+          {platformReady === "unknown" &&
+            coldStartRemainingSec === null &&
+            coldStartGraceSec !== null && (
+              <span
+                className="meta"
+                title="API suppresses not-ready Prometheus metrics during this window"
+              >
+                {" "}
+                · cold-start grace {coldStartGraceSec}s
+              </span>
+            )}
           {platformReady === "degraded" && (
             <span className="meta"> · {platformHint}</span>
           )}

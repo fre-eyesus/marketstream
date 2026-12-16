@@ -50,6 +50,7 @@ import {
 import { checkApiReady, checkPlatformGatewayReady } from "./ready.js";
 import {
   attachRequestIdToErrorBody,
+  coldStartGraceRemainingSec,
   isWithinColdStartGrace,
   platformReadyMetricUpdate,
 } from "./request-helpers.js";
@@ -220,6 +221,10 @@ export function createApp(
       }
 
       if (req.method === "GET" && url.pathname === "/meta") {
+        const coldStartRemainingSec = coldStartGraceRemainingSec(
+          processStartedAt,
+          coldStartGraceMs
+        );
         sendJson(res, 200, {
           name: "marketstream",
           service: "api",
@@ -228,6 +233,7 @@ export function createApp(
           authTokenTtlSec: tokenTtl,
           platformReadyColdStartGraceSec:
             config.PLATFORM_READY_COLD_START_GRACE_SEC,
+          platformReadyColdStartRemainingSec: coldStartRemainingSec,
           cors: {
             allowOrigin: "*",
             allowHeaders: [
@@ -267,6 +273,10 @@ export function createApp(
         const report = await checkPlatformGatewayReady(
           config.platformReadyUrls
         );
+        const coldStartRemainingSec = coldStartGraceRemainingSec(
+          processStartedAt,
+          coldStartGraceMs
+        );
         if (platformMetrics) {
           const inColdStart = isWithinColdStartGrace(
             processStartedAt,
@@ -280,7 +290,10 @@ export function createApp(
             platformMetrics.failures.inc({});
           }
         }
-        sendJson(res, report.ok ? 200 : 503, report);
+        sendJson(res, report.ok ? 200 : 503, {
+          ...report,
+          coldStartRemainingSec,
+        });
         return;
       }
 
