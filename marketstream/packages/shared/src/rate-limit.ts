@@ -3,7 +3,8 @@ export type RateLimiter = {
 };
 
 /**
- * Fixed-window counter limiter. Default allows `limit` requests per `windowMs`.
+ * Fixed-window counter limiter. Allows `limit` requests per `windowMs`.
+ * `limit <= 0` disables limiting.
  */
 export function createFixedWindowRateLimiter(
   limit: number,

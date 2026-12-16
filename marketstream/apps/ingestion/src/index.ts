@@ -10,8 +10,10 @@ import {
 import { createLogger } from "@marketstream/logger";
 import { MetricsRegistry, startMetricsServer } from "@marketstream/metrics";
 import { TickSchema } from "@marketstream/schemas";
-import { runReadinessChecks } from "@marketstream/shared";
-import { createFixedWindowRateLimiter } from "./rate-limit.js";
+import {
+  createFixedWindowRateLimiter,
+  runReadinessChecks,
+} from "@marketstream/shared";
 
 const config = loadConfig();
 const log = createLogger({ service: "ingestion", level: config.LOG_LEVEL });
