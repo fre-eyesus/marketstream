@@ -72,9 +72,42 @@ async function main(): Promise<void> {
     }
 
     if (req.method === "POST" && url.pathname === "/ticks") {
+      const maxBytes = Number(process.env.INGESTION_MAX_BODY_BYTES ?? 64_000);
+      const contentType = req.headers["content-type"] ?? "";
+      if (!contentType.toLowerCase().includes("application/json")) {
+        ticksRejected.inc({ reason: "content_type" });
+        res.writeHead(415, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            accepted: false,
+            error: "Content-Type must be application/json",
+          })
+        );
+        return;
+      }
+
       const chunks: Buffer[] = [];
+      let total = 0;
+      let tooLarge = false;
       for await (const chunk of req) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        total += buf.length;
+        if (total > maxBytes) {
+          tooLarge = true;
+          break;
+        }
+        chunks.push(buf);
+      }
+      if (tooLarge) {
+        ticksRejected.inc({ reason: "too_large" });
+        res.writeHead(413, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            accepted: false,
+            error: `Payload exceeds ${maxBytes} bytes`,
+          })
+        );
+        return;
       }
 
       try {
@@ -88,7 +121,7 @@ async function main(): Promise<void> {
         res.writeHead(202, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ accepted: true }));
       } catch (error) {
-        ticksRejected.inc();
+        ticksRejected.inc({ reason: "invalid" });
         log.warn("Rejected tick", {
           error: error instanceof Error ? error.message : String(error),
         });
