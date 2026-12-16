@@ -73,7 +73,12 @@ async function commitPreviousPrice(
   symbol: string,
   price: number
 ): Promise<void> {
-  await redis.set(RedisKeys.alertLastPrice(symbol), String(price));
+  const ttlSec = Number(process.env.ALERT_LAST_PRICE_TTL_SEC ?? 86_400);
+  if (ttlSec > 0) {
+    await redis.set(RedisKeys.alertLastPrice(symbol), String(price), "EX", ttlSec);
+  } else {
+    await redis.set(RedisKeys.alertLastPrice(symbol), String(price));
+  }
   lastPrices.set(symbol, price);
 }
 
