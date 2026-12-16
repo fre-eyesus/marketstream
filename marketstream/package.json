@@ -24,6 +24,7 @@
     "benchmark": "tsx scripts/benchmark.ts",
     "smoke": "bash scripts/smoke.sh",
     "wait:ready": "bash scripts/wait-ready.sh",
+    "reset:demo": "bash scripts/reset-demo.sh",
     "build:packages": "pnpm --filter './packages/**' run build"
   },
   "engines": {
