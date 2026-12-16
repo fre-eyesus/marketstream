@@ -8,7 +8,7 @@
 
 ## Processor durability
 
-- **Open bars** are persisted in Redis (`bar:open:{symbol}:{interval}` + index) after every update and restored on startup / partition reclaim.
+- **Open bars** are persisted in Redis (`bar:open:{symbol}:{interval}` + index) after every update and restored on startup / partition reclaim. Keys expire after `OPEN_BAR_TTL_SEC` (default 24h) to bound memory if a flush is skipped.
 - **Bucket roll**: a newer 1s bucket flushes the previous open bar (DB upsert, Kafka `market.bars`, Redis last-bar + pub/sub), then opens the new bucket.
 - **Late ticks**: ticks whose bucket is older than the current open bar are merged into the closed bar via `mergeLateTickIntoBar` (OHLC merge, additive volume). Kafka is not re-emitted for every late tick.
 - **Tick apply claims**: every bar path (open / update / roll / late) claims once in `bar_tick_applies` via `tickApplyKey`. Redeliveries skip bar mutation; claims are released if processing fails so Kafka retry can succeed.
