@@ -33,6 +33,8 @@ const EnvSchema = z.object({
   PLATFORM_READY_URLS: z.string().default(""),
   /** Max tick posts per client IP per second (0 disables). */
   INGESTION_RATE_LIMIT_PER_SEC: z.coerce.number().int().nonnegative().default(200),
+  /** Redis TTL for open-bar keys (seconds). 0 disables expiry. */
+  OPEN_BAR_TTL_SEC: z.coerce.number().int().nonnegative().default(86_400),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema> & {

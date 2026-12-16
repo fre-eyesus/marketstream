@@ -8,14 +8,18 @@ import { openBarKey } from "./bar-aggregator.js";
 
 export async function saveOpenBar(
   redis: RedisClient,
-  bar: OpenBar
+  bar: OpenBar,
+  ttlSec = Number(process.env.OPEN_BAR_TTL_SEC ?? 86_400)
 ): Promise<void> {
   const key = RedisKeys.openBar(bar.symbol, bar.interval);
-  await redis
-    .multi()
-    .set(key, JSON.stringify(bar))
-    .sadd(RedisKeys.openBarIndex(), openBarKey(bar.symbol, bar.interval))
-    .exec();
+  const multi = redis.multi();
+  if (ttlSec > 0) {
+    multi.set(key, JSON.stringify(bar), "EX", ttlSec);
+  } else {
+    multi.set(key, JSON.stringify(bar));
+  }
+  multi.sadd(RedisKeys.openBarIndex(), openBarKey(bar.symbol, bar.interval));
+  await multi.exec();
 }
 
 export async function clearOpenBar(
