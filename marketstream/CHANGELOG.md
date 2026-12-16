@@ -31,6 +31,12 @@
 - Default + seeded symbols include NVDA and META
 
 ### Ops
+- Prefer `GET /meta` → `rejectSpikeSilenceCmd` as canonical mute cmd (Grafana + runbook); `pnpm meta:silence-cmd`
+- Dashboard **Copy silence_cmd** always available in ops links (not only when rejects > 0)
+- OpenAPI `Meta` schema documents `rejectSpikeSilenceCmd`
+- Scoped rebuild guidance: skip `apps:rebuild:pipeline` unless processor/WS/alert-worker change
+- Dependabot notes nightly `am-silence-drill` + `ingest-gate-drill` after image bumps
+- SECURITY staging Slack webhook drill stays out of git (`SMOKE_REQUIRE_AM_WEBHOOK=1`)
 - README / `.env.example` host-process `PROMETHEUS_URL=http://localhost:9090` snip for `/meta` rejects
 - Reject-spike alert exposes Prometheus `silence_cmd` → `pnpm am:silence create …`
 - `pnpm drill:am-silence` create→expire round-trip against live Alertmanager

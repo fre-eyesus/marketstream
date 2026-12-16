@@ -241,7 +241,8 @@ During a known load drill, mute without changing `alerts.yml`. Prefer the comman
 same string:
 
 ```bash
-# Canonical: curl -s localhost:3001/meta | jq -r .rejectSpikeSilenceCmd
+# Canonical (prints the same string as dashboard Copy silence_cmd):
+pnpm meta:silence-cmd
 # Equivalent (kept in sync by smoke-apps):
 pnpm am:silence create --alertname MarketStreamIngestionRejectSpike --duration 30m \
   --comment 'ingest reject drill'

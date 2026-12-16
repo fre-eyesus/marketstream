@@ -1,6 +1,6 @@
 # Operating MarketStream
 
-Common Make targets (from `marketstream/`): `make infra-up`, `make bootstrap`, `make apps-up`, `make integration`, `make smoke`, `make drill-ingest-gate`, `make drill-am-silence`, `make obs-recreate`.
+Common Make targets (from `marketstream/`): `make infra-up`, `make bootstrap`, `make apps-up`, `make integration`, `make smoke`, `make drill-ingest-gate`, `make drill-am-silence`, `make meta-silence-cmd`, `make obs-recreate`.
 
 Failure triage: [ops-runbook.md](./ops-runbook.md).
 

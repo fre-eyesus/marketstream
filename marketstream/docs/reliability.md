@@ -88,10 +88,15 @@ API/processor/web Docker images build locally.
   drills with `pnpm am:silence` / `pnpm drill:ingest-gate` without committing secrets.
 - Web dashboard deep-links Grafana SLI, Alertmanager silences, and Prometheus alerts;
   `MarketStreamIngestionRejectSpike` exposes a Prometheus `silence_cmd` annotation.
-- When ingest reject totals are > 0, the dashboard offers **Copy silence_cmd** (same
-  string as the alert annotation / `pnpm am:silence create …`; prefers
-  `GET /meta` → `rejectSpikeSilenceCmd` when present).
-- Nightly ops also runs `pnpm drill:am-silence` against ephemeral Alertmanager
-  (create→expire; no Slack secrets).
+- Prefer `GET /meta` → `rejectSpikeSilenceCmd` as the canonical mute command (Grafana
+  silence UX + runbook tables point here). Dashboard **Copy silence_cmd** is always
+  available in ops links (loads `/meta` when present; falls back to the shared
+  constant). Shell helper: `pnpm meta:silence-cmd`.
+- Prefer scoped `apps:rebuild:ui` / `ingestion` / `simulator`; skip
+  `apps:rebuild:pipeline` unless processor / websocket / alert-worker changed.
+- Staging Slack webhook drills stay out of git (shell export +
+  `SMOKE_REQUIRE_AM_WEBHOOK=1`); prefer `pnpm drill:am-silence` when no paging is needed.
+- Nightly ops runs `drill:am-silence` (ephemeral Alertmanager) and
+  `drill:ingest-gate` (`DRILL_SKIP_SIMULATOR=1`) — see Dependabot header note.
 - Host-process API needs `PROMETHEUS_URL=http://localhost:9090` for `/meta`
   `ingestRejectsByReason` (Compose api defaults to `http://prometheus:9090`).

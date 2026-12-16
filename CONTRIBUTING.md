@@ -26,13 +26,18 @@ pnpm drill:ingest-gate                    # disposable-key live gate-on drill (C
 DRILL_SKIP_SIMULATOR=1 pnpm drill:ingest-gate  # ingestion-only (matches nightly CI)
 pnpm am:silence                           # Alertmanager drill silences
 pnpm drill:am-silence                     # create→expire silence against live AM
+pnpm meta:silence-cmd                     # print GET /meta rejectSpikeSilenceCmd
 pnpm obs:recreate                         # refresh Prom/Grafana/AM mounts
 ```
 
 Nightly ops (`.github/workflows/nightly-ops.yml`) runs static smoke helpers plus
 ephemeral Compose drills: Alertmanager `drill:am-silence` and ingest-gate
 (`DRILL_SKIP_SIMULATOR=1`). Trigger manually via `workflow_dispatch` when iterating
-on gate/drill scripts.
+on gate/drill scripts. After Dependabot docker bumps for prometheus/alertmanager/
+grafana, re-run nightly drills as noted in `.github/dependabot.yml`.
+
+Prefer scoped rebuilds (`apps:rebuild:ui` / `ingestion` / `simulator`); skip
+`apps:rebuild:pipeline` unless processor, websocket, or alert-worker changed.
 
 ## Commits
 

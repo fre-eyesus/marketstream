@@ -73,6 +73,7 @@ Check service readiness with `curl -s localhost:3001/ready`, or the whole stack 
 - `pnpm apps:rebuild:ingestion` / `apps:rebuild:simulator` — scoped rebuilds without full `apps:up`
 - `pnpm apps:rebuild:pipeline` — only when processor / websocket / alert-worker changed (also rebuilds ingestion)
 - `pnpm drill:am-silence` — Alertmanager silence create→expire hygiene (no Slack secrets)
+- `pnpm meta:silence-cmd` — print `GET /meta` → `rejectSpikeSilenceCmd` (canonical mute cmd)
 - `pnpm drill:ingest-gate` — disposable `INGESTION_API_KEY` live gate-on drill (no secrets in git)
 - `pnpm topics` — create Kafka topics
 - `pnpm migrate` — Timescale schema
