@@ -56,12 +56,22 @@ Check service readiness with `curl -s localhost:3001/ready` (or each service’s
 
 ## Scripts
 
-- `pnpm infra:up` / `infra:down` — Docker deps
+- `pnpm infra:up` / `infra:down` — Docker deps only
+- `pnpm apps:up` / `apps:down` — build and run all app containers (`--profile apps`), including bootstrap (topics/migrate/seed)
 - `pnpm topics` — create Kafka topics
 - `pnpm migrate` — Timescale schema
 - `pnpm seed` — demo instruments/user/alert
 - `pnpm bootstrap` — topics + migrate + seed
 - `pnpm benchmark` — POST ticks at ingestion
+
+## Docker apps profile
+
+```bash
+pnpm apps:up          # infra + bootstrap + api/ingestion/processor/websocket/alert-worker/web/simulator
+curl -s localhost:3001/health
+```
+
+CI builds each image and pushes to GHCR on `master` (`ghcr.io/<owner>/marketstream/<service>`).
 
 ## Data flow
 

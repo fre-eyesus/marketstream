@@ -1,3 +1,14 @@
+x-app-environment: &app-environment
+  NODE_ENV: production
+  DATABASE_URL: postgresql://marketstream:marketstream@postgres:5432/marketstream
+  REDIS_URL: redis://redis:6379
+  KAFKA_BROKERS: redpanda:9092
+  LOG_LEVEL: info
+  AUTH_TOKEN_TTL_SEC: "86400"
+  BAR_IDLE_FLUSH_MS: "500"
+  BAR_IDLE_GRACE_MS: "250"
+  MARKETSTREAM_SKIP_DOTENV: "1"
+
 services:
   postgres:
     image: timescale/timescaledb:latest-pg16
@@ -39,7 +50,7 @@ services:
       - --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
       - --pandaproxy-addr internal://0.0.0.0:8082,external://0.0.0.0:18082
       - --advertise-pandaproxy-addr internal://redpanda:8082,external://localhost:18082
-      - --schema-registry-addr internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --schema-registry-addr internal://0.0.0.0:8081,external://localhost:18081
       - --rpc-addr redpanda:33145
       - --advertise-rpc-addr redpanda:33145
       - --mode dev-container
@@ -67,6 +78,172 @@ services:
       - prometheus_data:/prometheus
     depends_on:
       - redpanda
+
+  bootstrap:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.tools
+    environment:
+      <<: *app-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      <<: *app-environment
+      API_PORT: "3001"
+    ports:
+      - "3001:3001"
+      - "9103:9103"
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ingestion:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: apps/ingestion/Dockerfile
+    environment:
+      <<: *app-environment
+      INGESTION_PORT: "3003"
+    ports:
+      - "3003:3003"
+      - "9101:9101"
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+      redpanda:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3003/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  processor:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: apps/processor/Dockerfile
+    environment:
+      <<: *app-environment
+    ports:
+      - "9102:9102"
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9102/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  websocket:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: apps/websocket/Dockerfile
+    environment:
+      <<: *app-environment
+      WEBSOCKET_PORT: "3002"
+    ports:
+      - "3002:3002"
+      - "9104:9104"
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3002/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  alert-worker:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: apps/alert-worker/Dockerfile
+    environment:
+      <<: *app-environment
+    ports:
+      - "9105:9105"
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9105/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+        NEXT_PUBLIC_WS_URL: ws://localhost:3002
+    environment:
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+      websocket:
+        condition: service_healthy
+
+  simulator:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.tools
+    command: ["pnpm", "--filter", "@marketstream/simulator", "start"]
+    environment:
+      <<: *app-environment
+      INGESTION_URL: http://ingestion:3003/ticks
+      SIM_INTERVAL_MS: "250"
+    depends_on:
+      ingestion:
+        condition: service_healthy
 
 volumes:
   postgres_data:
