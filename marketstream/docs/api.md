@@ -4,6 +4,7 @@ Base URL: `http://localhost:3001`
 
 Responses include `X-Request-Id` (echoed from the request header when provided).
 Mutating JSON bodies are capped (~64KB, `API_MAX_BODY_BYTES`); oversized → **413**.
+Mutating routes are rate-limited per client IP (`API_RATE_LIMIT_PER_SEC`, default 50/s) → **429**.
 
 ## Auth-lite
 

@@ -32,6 +32,7 @@ import {
   type AlertRule,
   type User,
 } from "@marketstream/schemas";
+import { createFixedWindowRateLimiter } from "@marketstream/shared";
 import {
   clearSession,
   createToken,
@@ -123,6 +124,10 @@ export function createApp(config: AppConfig): {
   const db = createPool(config.DATABASE_URL);
   const redis = createRedisClient(config.REDIS_URL);
   const tokenTtl = config.AUTH_TOKEN_TTL_SEC;
+  const rateLimiter = createFixedWindowRateLimiter(
+    config.API_RATE_LIMIT_PER_SEC,
+    1000
+  );
 
   const server = createServer(async (req, res) => {
     const started = Date.now();
@@ -151,6 +156,23 @@ export function createApp(config: AppConfig): {
     const url = readUrl(req);
 
     try {
+      const mutating =
+        req.method === "POST" ||
+        req.method === "PUT" ||
+        req.method === "PATCH" ||
+        req.method === "DELETE";
+      if (mutating) {
+        const clientKey =
+          (req.headers["x-forwarded-for"] as string | undefined)
+            ?.split(",")[0]
+            ?.trim() ||
+          req.socket.remoteAddress ||
+          "unknown";
+        if (!rateLimiter.allow(clientKey)) {
+          sendJson(res, 429, { error: "Rate limit exceeded", requestId });
+          return;
+        }
+      }
       if (req.method === "GET" && url.pathname === "/health") {
         sendJson(res, 200, { ok: true, service: "api" });
         return;
