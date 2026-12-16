@@ -77,6 +77,29 @@ export async function insertBar(db: DbPool | DbClient, bar: Bar): Promise<void> 
   );
 }
 
+/** Merge a late tick into an already-closed bar without replacing full volume. */
+export async function mergeLateTickIntoBar(
+  db: DbPool | DbClient,
+  tick: Tick,
+  interval: string,
+  bucketStartIso: string
+): Promise<void> {
+  await db.query(
+    `INSERT INTO bars (symbol, interval, open, high, low, close, volume, start_ts, end_ts)
+     VALUES ($1, $2, $3, $3, $3, $3, $4, $5, $6)
+     ON CONFLICT (symbol, interval, start_ts) DO UPDATE SET
+       high = GREATEST(bars.high, EXCLUDED.high),
+       low = LEAST(bars.low, EXCLUDED.low),
+       close = CASE
+         WHEN EXCLUDED.end_ts >= bars.end_ts THEN EXCLUDED.close
+         ELSE bars.close
+       END,
+       volume = bars.volume + EXCLUDED.volume,
+       end_ts = GREATEST(bars.end_ts, EXCLUDED.end_ts)`,
+    [tick.symbol, interval, tick.price, tick.volume, bucketStartIso, tick.ts]
+  );
+}
+
 export async function getRecentBars(
   db: DbPool | DbClient,
   symbol: string,
