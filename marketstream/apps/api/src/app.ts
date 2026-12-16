@@ -10,6 +10,7 @@ import {
   createPool,
   deactivateAlertRule,
   getRecentBars,
+  getUserByEmail,
   insertAlertRule,
   listAlertRules,
   listAlertTriggers,
@@ -25,9 +26,18 @@ import {
 } from "@marketstream/redis";
 import {
   CreateAlertInputSchema,
-  DEMO_USER_ID,
+  LoginInputSchema,
   type AlertRule,
+  type User,
 } from "@marketstream/schemas";
+import {
+  clearSession,
+  createToken,
+  loadSession,
+  readBearerToken,
+  sessionToUser,
+  storeSession,
+} from "./auth.js";
 
 const ALLOWED_BAR_INTERVALS = new Set(["1s", "1m", "5m", "1h"]);
 
@@ -49,7 +59,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
   });
   res.end(JSON.stringify(body));
 }
@@ -63,6 +73,24 @@ async function refreshAlertCache(
   return rules;
 }
 
+async function requireUser(
+  req: IncomingMessage,
+  res: ServerResponse,
+  redis: RedisClient
+): Promise<User | null> {
+  const token = readBearerToken(req);
+  if (!token) {
+    sendJson(res, 401, { error: "Missing bearer token" });
+    return null;
+  }
+  const session = await loadSession(redis, token);
+  if (!session) {
+    sendJson(res, 401, { error: "Invalid or expired session" });
+    return null;
+  }
+  return sessionToUser(session);
+}
+
 export function createApp(config: AppConfig): {
   server: Server;
   db: DbPool;
@@ -72,6 +100,7 @@ export function createApp(config: AppConfig): {
   const log = createLogger({ service: "api", level: config.LOG_LEVEL });
   const db = createPool(config.DATABASE_URL);
   const redis = createRedisClient(config.REDIS_URL);
+  const tokenTtl = config.AUTH_TOKEN_TTL_SEC;
 
   const server = createServer(async (req, res) => {
     if (req.method === "OPTIONS") {
@@ -83,6 +112,45 @@ export function createApp(config: AppConfig): {
 
     try {
       if (req.method === "GET" && url.pathname === "/health") {
+        sendJson(res, 200, { ok: true, service: "api" });
+        return;
+      }
+
+      if (req.method === "POST" && url.pathname === "/auth/login") {
+        const body = await readJson(req);
+        const parsed = LoginInputSchema.safeParse(body);
+        if (!parsed.success) {
+          sendJson(res, 400, {
+            error: "Invalid login payload",
+            details: parsed.error.issues,
+          });
+          return;
+        }
+        const user = await getUserByEmail(db, parsed.data.email);
+        if (!user) {
+          sendJson(res, 401, { error: "Unknown email" });
+          return;
+        }
+        const token = createToken();
+        await storeSession(redis, token, user, tokenTtl);
+        sendJson(res, 200, {
+          token,
+          expiresIn: tokenTtl,
+          user,
+        });
+        return;
+      }
+
+      if (req.method === "GET" && url.pathname === "/auth/me") {
+        const user = await requireUser(req, res, redis);
+        if (!user) return;
+        sendJson(res, 200, user);
+        return;
+      }
+
+      if (req.method === "POST" && url.pathname === "/auth/logout") {
+        const token = readBearerToken(req);
+        if (token) await clearSession(redis, token);
         sendJson(res, 200, { ok: true });
         return;
       }
@@ -105,16 +173,23 @@ export function createApp(config: AppConfig): {
       }
 
       if (req.method === "GET" && url.pathname === "/alerts") {
+        const user = await requireUser(req, res, redis);
+        if (!user) return;
         const includeInactive = url.searchParams.get("all") === "1";
         sendJson(
           res,
           200,
-          await listAlertRules(db, { activeOnly: !includeInactive })
+          await listAlertRules(db, {
+            activeOnly: !includeInactive,
+            userId: user.id,
+          })
         );
         return;
       }
 
       if (req.method === "GET" && url.pathname === "/alerts/triggers") {
+        const user = await requireUser(req, res, redis);
+        if (!user) return;
         const symbol = url.searchParams.get("symbol") ?? undefined;
         const limitRaw = Number(url.searchParams.get("limit") ?? 50);
         if (!Number.isFinite(limitRaw)) {
@@ -125,6 +200,7 @@ export function createApp(config: AppConfig): {
           res,
           200,
           await listAlertTriggers(db, {
+            userId: user.id,
             ...(symbol ? { symbol } : {}),
             limit: limitRaw,
           })
@@ -133,6 +209,8 @@ export function createApp(config: AppConfig): {
       }
 
       if (req.method === "POST" && url.pathname === "/alerts") {
+        const user = await requireUser(req, res, redis);
+        if (!user) return;
         const body = await readJson(req);
         const parsed = CreateAlertInputSchema.safeParse(body);
         if (!parsed.success) {
@@ -151,7 +229,7 @@ export function createApp(config: AppConfig): {
 
         const rule: AlertRule = {
           id: randomUUID(),
-          userId: parsed.data.userId ?? DEMO_USER_ID,
+          userId: user.id,
           symbol: parsed.data.symbol,
           condition: parsed.data.condition,
           threshold: parsed.data.threshold,
@@ -159,29 +237,21 @@ export function createApp(config: AppConfig): {
           createdAt: new Date().toISOString(),
         };
 
-        try {
-          await insertAlertRule(db, rule);
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          if (message.includes("alert_rules_user_id_fkey")) {
-            sendJson(res, 400, { error: "Unknown userId" });
-            return;
-          }
-          throw error;
-        }
-
+        await insertAlertRule(db, rule);
         await refreshAlertCache(db, redis);
         sendJson(res, 201, rule);
         return;
       }
 
       if (req.method === "DELETE" && url.pathname.startsWith("/alerts/")) {
+        const user = await requireUser(req, res, redis);
+        if (!user) return;
         const alertId = decodeURIComponent(url.pathname.slice("/alerts/".length));
         if (!alertId || alertId.includes("/")) {
           sendJson(res, 400, { error: "Invalid alert id" });
           return;
         }
-        const updated = await deactivateAlertRule(db, alertId);
+        const updated = await deactivateAlertRule(db, alertId, user.id);
         if (!updated) {
           sendJson(res, 404, { error: "Alert not found" });
           return;

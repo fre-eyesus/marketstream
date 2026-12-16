@@ -44,7 +44,7 @@ See [reliability notes](docs/reliability.md) for durability behavior and remaini
 | Service | Port | Role |
 |---------|------|------|
 | web | 3000 | Dashboard |
-| api | 3001 | REST (instruments, bars, alert CRUD) |
+| api | 3001 | REST (auth-lite, instruments, bars, owned alerts) |
 | websocket | 3002 | Live tick/bar/alert stream |
 | ingestion | 3003 | HTTP tick intake → Kafka |
 | processor | — | Ticks → 1s bars, DB, Redis |

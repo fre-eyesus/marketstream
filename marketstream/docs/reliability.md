@@ -41,6 +41,7 @@ idle flush, and DB outage rejection.
 - Dashboard reconnects WebSocket with backoff and can manage alerts live.
 - Alert triggers dedupe on `(alert_id, ts)` so Kafka retries do not double-insert.
 - HTTP ingestion E2E: `apps/ingestion/src/e2e.integration.test.ts` (spawn ingestion+processor).
+- Auth-lite: email login issues Redis bearer sessions; alert CRUD/triggers are owner-scoped.
 
 ```bash
 RUN_INTEGRATION=1 pnpm test:integration
@@ -48,7 +49,7 @@ RUN_INTEGRATION=1 pnpm test:integration
 
 ## Remaining gaps
 
-- Auth / multi-tenant access control.
+- Auth-lite is email-only (no passwords/OAuth); tokens are opaque Redis sessions, not JWTs.
 - Dashboard does not open a raw WebSocket assertion in automated tests (fan-out covered via Redis channels the WS layer uses).
 - Late-tick volume can still inflate under tick redelivery into an already-closed bar.
 - Image publish pipeline is validate-only (`docker.yml`), not a registry push.

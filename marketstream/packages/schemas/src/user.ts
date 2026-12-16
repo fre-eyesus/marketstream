@@ -7,4 +7,22 @@ export const UserSchema = z.object({
   createdAt: z.string().datetime(),
 });
 
+export const LoginInputSchema = z.object({
+  email: z.string().email(),
+});
+
+export const AuthSessionSchema = z.object({
+  token: z.string().min(1),
+  expiresIn: z.number().int().positive(),
+  user: UserSchema,
+});
+
+/** Seeded demo accounts (auth-lite, email-only login). */
+export const DEMO_USER_ID = "11111111-1111-1111-1111-111111111111";
+export const DEMO_USER_EMAIL = "demo@marketstream.local";
+export const TRADER_USER_ID = "33333333-3333-3333-3333-333333333333";
+export const TRADER_USER_EMAIL = "trader@marketstream.local";
+
 export type User = z.infer<typeof UserSchema>;
+export type LoginInput = z.infer<typeof LoginInputSchema>;
+export type AuthSession = z.infer<typeof AuthSessionSchema>;

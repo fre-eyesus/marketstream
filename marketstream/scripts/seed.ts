@@ -5,11 +5,15 @@ import {
   upsertInstrument,
 } from "@marketstream/database";
 import { createLogger } from "@marketstream/logger";
+import { createRedisClient, RedisKeys } from "@marketstream/redis";
 import {
-  createRedisClient,
-  RedisKeys,
-} from "@marketstream/redis";
-import type { AlertRule, Instrument } from "@marketstream/schemas";
+  DEMO_USER_EMAIL,
+  DEMO_USER_ID,
+  TRADER_USER_EMAIL,
+  TRADER_USER_ID,
+  type AlertRule,
+  type Instrument,
+} from "@marketstream/schemas";
 
 const log = createLogger({ service: "seed" });
 
@@ -67,12 +71,17 @@ async function main(): Promise<void> {
     }
     await redis.set(RedisKeys.instruments(), JSON.stringify(INSTRUMENTS));
 
-    const userId = "11111111-1111-1111-1111-111111111111";
     await pool.query(
       `INSERT INTO users (id, email, display_name)
        VALUES ($1, $2, $3)
-       ON CONFLICT (id) DO NOTHING`,
-      [userId, "demo@marketstream.local", "Demo Trader"]
+       ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, display_name = EXCLUDED.display_name`,
+      [DEMO_USER_ID, DEMO_USER_EMAIL, "Demo Trader"]
+    );
+    await pool.query(
+      `INSERT INTO users (id, email, display_name)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, display_name = EXCLUDED.display_name`,
+      [TRADER_USER_ID, TRADER_USER_EMAIL, "Second Trader"]
     );
 
     const alertId = "22222222-2222-2222-2222-222222222222";
@@ -80,7 +89,7 @@ async function main(): Promise<void> {
       `INSERT INTO alert_rules (id, user_id, symbol, condition, threshold, active)
        VALUES ($1, $2, $3, $4, $5, TRUE)
        ON CONFLICT (id) DO NOTHING`,
-      [alertId, userId, "AAPL", "above", 190]
+      [alertId, DEMO_USER_ID, "AAPL", "above", 190]
     );
 
     const rules: AlertRule[] = await listAlertRules(pool);
@@ -92,6 +101,7 @@ async function main(): Promise<void> {
     log.info("Seed data loaded", {
       instruments: INSTRUMENTS.length,
       alerts: rules.length,
+      users: [DEMO_USER_EMAIL, TRADER_USER_EMAIL],
     });
   } finally {
     await pool.end();

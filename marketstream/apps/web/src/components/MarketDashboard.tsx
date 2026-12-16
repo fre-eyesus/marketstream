@@ -42,11 +42,19 @@ type AlertRule = {
 type AlertEvent = {
   type: "alert.triggered";
   alertId: string;
+  userId?: string;
   symbol: string;
   condition: string;
   threshold: number;
   price: number;
   ts: string;
+};
+
+type User = {
+  id: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
 };
 
 type Props = {
@@ -55,7 +63,12 @@ type Props = {
   wsUrl: string;
 };
 
+const TOKEN_KEY = "marketstream.authToken";
+
 export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [loginEmail, setLoginEmail] = useState("demo@marketstream.local");
   const [connected, setConnected] = useState(false);
   const [ticks, setTicks] = useState<Record<string, Tick>>({});
   const [selected, setSelected] = useState(instruments[0]?.symbol ?? "AAPL");
@@ -66,6 +79,39 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [threshold, setThreshold] = useState("190");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(TOKEN_KEY);
+    if (saved) setToken(saved);
+  }, []);
+
+  useEffect(() => {
+    if (!token) {
+      setUser(null);
+      setRules([]);
+      return;
+    }
+    let cancelled = false;
+    async function loadMe() {
+      const res = await fetch(`${apiUrl}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        window.localStorage.removeItem(TOKEN_KEY);
+        if (!cancelled) {
+          setToken(null);
+          setUser(null);
+        }
+        return;
+      }
+      const me = (await res.json()) as User;
+      if (!cancelled) setUser(me);
+    }
+    void loadMe().catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [apiUrl, token]);
 
   useEffect(() => {
     let socket: WebSocket | null = null;
@@ -140,17 +186,74 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
     };
   }, [apiUrl, selected]);
 
-  async function refreshRules() {
-    const res = await fetch(`${apiUrl}/alerts`);
+  async function refreshRules(authToken: string) {
+    const res = await fetch(`${apiUrl}/alerts`, {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
     if (!res.ok) throw new Error("Failed to load alerts");
     setRules((await res.json()) as AlertRule[]);
   }
 
   useEffect(() => {
-    void refreshRules().catch(() => undefined);
-  }, [apiUrl]);
+    if (!token) return;
+    void refreshRules(token).catch(() => undefined);
+  }, [apiUrl, token]);
+
+  const ownedLiveAlerts = useMemo(() => {
+    if (!user) return [];
+    return liveAlerts.filter(
+      (alert) => !alert.userId || alert.userId === user.id
+    );
+  }, [liveAlerts, user]);
+
+  async function login() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${apiUrl}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: loginEmail.trim() }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? `Login failed (${res.status})`);
+      }
+      const session = (await res.json()) as {
+        token: string;
+        user: User;
+      };
+      window.localStorage.setItem(TOKEN_KEY, session.token);
+      setToken(session.token);
+      setUser(session.user);
+      await refreshRules(session.token);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function logout() {
+    setBusy(true);
+    try {
+      if (token) {
+        await fetch(`${apiUrl}/auth/logout`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        }).catch(() => undefined);
+      }
+    } finally {
+      window.localStorage.removeItem(TOKEN_KEY);
+      setToken(null);
+      setUser(null);
+      setRules([]);
+      setBusy(false);
+    }
+  }
 
   async function createAlert() {
+    if (!token) return;
     setBusy(true);
     setError(null);
     try {
@@ -160,7 +263,10 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       }
       const res = await fetch(`${apiUrl}/alerts`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           symbol: selected,
           condition,
@@ -171,7 +277,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(body.error ?? `Create failed (${res.status})`);
       }
-      await refreshRules();
+      await refreshRules(token);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -180,15 +286,19 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   }
 
   async function removeAlert(id: string) {
+    if (!token) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${apiUrl}/alerts/${id}`, { method: "DELETE" });
+      const res = await fetch(`${apiUrl}/alerts/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(body.error ?? `Delete failed (${res.status})`);
       }
-      await refreshRules();
+      await refreshRules(token);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -209,6 +319,38 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
 
   return (
     <>
+      <section className="panel auth-panel">
+        {user ? (
+          <div className="auth-row">
+            <div>
+              Signed in as <strong>{user.displayName}</strong>
+              <span className="meta"> · {user.email}</span>
+            </div>
+            <button type="button" disabled={busy} onClick={() => void logout()}>
+              Log out
+            </button>
+          </div>
+        ) : (
+          <div className="alert-form">
+            <label>
+              Email
+              <input
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="demo@marketstream.local"
+              />
+            </label>
+            <button type="button" disabled={busy} onClick={() => void login()}>
+              Log in
+            </button>
+            <p className="meta">
+              Auth-lite: try demo@marketstream.local or
+              trader@marketstream.local
+            </p>
+          </div>
+        )}
+      </section>
+
       <div className="status">
         <span className={`dot ${connected ? "live" : ""}`} />
         {connected
@@ -281,75 +423,85 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       </section>
 
       <section className="panel">
-        <h2>Alert rules</h2>
-        <div className="alert-form">
-          <label>
-            Symbol
-            <strong>{selected}</strong>
-          </label>
-          <label>
-            Condition
-            <select
-              value={condition}
-              onChange={(e) =>
-                setCondition(e.target.value as AlertRule["condition"])
-              }
-            >
-              <option value="above">above</option>
-              <option value="below">below</option>
-              <option value="crosses">crosses</option>
-            </select>
-          </label>
-          <label>
-            Threshold
-            <input
-              value={threshold}
-              onChange={(e) => setThreshold(e.target.value)}
-              inputMode="decimal"
-            />
-          </label>
-          <button type="button" disabled={busy} onClick={() => void createAlert()}>
-            Add alert
-          </button>
-        </div>
-        {error && <p className="form-error">{error}</p>}
-        <table>
-          <thead>
-            <tr>
-              <th>Symbol</th>
-              <th>Condition</th>
-              <th>Threshold</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rules.map((rule) => (
-              <tr key={rule.id}>
-                <td>{rule.symbol}</td>
-                <td>{rule.condition}</td>
-                <td>{rule.threshold}</td>
-                <td>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void removeAlert(rule.id)}
-                  >
-                    Disable
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {rules.length === 0 && (
-              <tr>
-                <td colSpan={4}>No active alerts</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <h2>Your alert rules</h2>
+        {!user ? (
+          <p className="meta">Log in to manage alerts you own.</p>
+        ) : (
+          <>
+            <div className="alert-form">
+              <label>
+                Symbol
+                <strong>{selected}</strong>
+              </label>
+              <label>
+                Condition
+                <select
+                  value={condition}
+                  onChange={(e) =>
+                    setCondition(e.target.value as AlertRule["condition"])
+                  }
+                >
+                  <option value="above">above</option>
+                  <option value="below">below</option>
+                  <option value="crosses">crosses</option>
+                </select>
+              </label>
+              <label>
+                Threshold
+                <input
+                  value={threshold}
+                  onChange={(e) => setThreshold(e.target.value)}
+                  inputMode="decimal"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void createAlert()}
+              >
+                Add alert
+              </button>
+            </div>
+            {error && <p className="form-error">{error}</p>}
+            <table>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Condition</th>
+                  <th>Threshold</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rules.map((rule) => (
+                  <tr key={rule.id}>
+                    <td>{rule.symbol}</td>
+                    <td>{rule.condition}</td>
+                    <td>{rule.threshold}</td>
+                    <td>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void removeAlert(rule.id)}
+                      >
+                        Disable
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {rules.length === 0 && (
+                  <tr>
+                    <td colSpan={4}>No active alerts for this account</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </>
+        )}
       </section>
 
       <section className="panel">
-        <h2>Live alerts</h2>
+        <h2>Live alerts{user ? " · yours" : ""}</h2>
         <table>
           <thead>
             <tr>
@@ -360,7 +512,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
             </tr>
           </thead>
           <tbody>
-            {liveAlerts.map((alert) => (
+            {(user ? ownedLiveAlerts : liveAlerts).map((alert) => (
               <tr key={`${alert.alertId}-${alert.ts}`}>
                 <td>{new Date(alert.ts).toLocaleTimeString()}</td>
                 <td>{alert.symbol}</td>
@@ -370,7 +522,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
                 <td>{alert.price.toFixed(2)}</td>
               </tr>
             ))}
-            {liveAlerts.length === 0 && (
+            {(user ? ownedLiveAlerts : liveAlerts).length === 0 && (
               <tr>
                 <td colSpan={4}>No alerts yet</td>
               </tr>
