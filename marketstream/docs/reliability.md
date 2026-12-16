@@ -82,3 +82,7 @@ API/processor/web Docker images build locally.
 - Dashboard countdowns `coldStartRemainingSec` from `/platform/ready` (seeded by `/meta`) while platform status is not ready.
   Serving that field from Compose requires rebuilt `api`/`web` images (scoped
   `docker compose … build api web` — see ops-runbook); avoid full multi-service rebuilds when only these are stale.
+- Dashboard ingest reject totals prefer API `/meta` (`PROMETHEUS_URL` scrape) over
+  ingestion `/health` so the browser stays CORS-free (see ADR 010).
+- Grafana Platform SLI links Alertmanager silences + reject-spike runbook; mute
+  drills with `pnpm am:silence` / `pnpm drill:ingest-gate` without committing secrets.

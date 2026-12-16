@@ -66,5 +66,5 @@
 - Unit + HTTP tests for cold-start metric silence; error JSON `requestId` attach
 - WebSocket `/ready` uses a non-subscriber Redis client (subscriber-mode PING no longer fails ready)
 - Metrics: `marketstream_websocket_disconnects_total`, `marketstream_platform_ready*`
-- Docs: operating, ops-runbook, CONTRIBUTING, SECURITY, ADRs through 008
+- Docs: operating, ops-runbook, CONTRIBUTING, SECURITY, ADRs through 010
 - Dependabot for npm + GitHub Actions; prepare-commit-msg strips Cursor co-authors
