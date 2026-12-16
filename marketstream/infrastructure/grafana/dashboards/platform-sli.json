@@ -329,7 +329,7 @@
       "id": 8,
       "options": {
         "code": { "language": "markdown", "showLineNumbers": false, "showMiniMap": false },
-        "content": "## Reject-spike silences\n\nWhen `MarketStreamIngestionRejectSpike` fires during a known load drill:\n\n1. Prefer the mute command from API `GET /meta` → `rejectSpikeSilenceCmd` (canonical; same string as the Prometheus `silence_cmd` annotation). Paste it, or use the web dashboard **Copy silence_cmd** control (loads `/meta` when available).\n2. Open **Alertmanager silences** (dashboard link above) if you prefer the UI, then triage with the **Reject-spike runbook** link (schema failures vs rate limits).\n3. Confirm reject totals via `GET /meta` → `ingestRejectsByReason` (CORS-free) or the ingestion rejects panel above.\n\nExpire with `pnpm am:silence expire <id>` (or `pnpm drill:am-silence` for create→expire hygiene) when the drill ends.",
+        "content": "## Reject-spike silences\n\nWhen `MarketStreamIngestionRejectSpike` fires during a known load drill:\n\n1. Prefer the mute command from API `GET /meta` → `rejectSpikeSilenceCmd` (canonical; same string as the Prometheus `silence_cmd` annotation). Paste it, run `pnpm meta:silence-cmd`, or use the web dashboard **Copy silence_cmd** control (loads `/meta` when available).\n2. Open **Alertmanager silences** (dashboard link above) if you prefer the UI, then triage with the **Reject-spike runbook** link (schema failures vs rate limits).\n3. Confirm reject totals via `GET /meta` → `ingestRejectsByReason` (CORS-free) or the ingestion rejects panel above.\n\nExpire with `pnpm am:silence expire <id>` (or `pnpm drill:am-silence` for create→expire hygiene) when the drill ends.",
         "mode": "markdown"
       },
       "title": "Silence UX / runbook",

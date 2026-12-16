@@ -26,6 +26,7 @@ jobs:
           bash -n scripts/drill-ingest-gate.sh
           bash -n scripts/drill-am-silence.sh
           bash -n scripts/am-silence.sh
+          bash -n scripts/meta-silence-cmd.sh
 
   am-silence-drill:
     runs-on: ubuntu-latest
