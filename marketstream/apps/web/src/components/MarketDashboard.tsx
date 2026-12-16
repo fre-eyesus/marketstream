@@ -85,6 +85,10 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [platformReady, setPlatformReady] = useState<
     "unknown" | "ready" | "degraded"
   >("unknown");
+  const [platformHint, setPlatformHint] = useState<string>(
+    "Polling /platform/ready…"
+  );
+  const [tokenCopied, setTokenCopied] = useState(false);
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -100,11 +104,39 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
     async function pollPlatform() {
       try {
         const res = await fetch(`${apiUrl}/platform/ready`);
-        const body = (await res.json().catch(() => ({}))) as { ok?: boolean };
+        const body = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          dependencies?: Array<{
+            name?: string;
+            ok?: boolean;
+            error?: string;
+          }>;
+        };
         if (cancelled) return;
-        setPlatformReady(body.ok === true ? "ready" : "degraded");
+        if (body.ok === true) {
+          setPlatformReady("ready");
+          setPlatformHint("All platform dependency /ready probes passed");
+          return;
+        }
+        setPlatformReady("degraded");
+        const failed = (body.dependencies ?? [])
+          .filter((dep) => dep.ok === false)
+          .map((dep) => {
+            const name = dep.name ?? "service";
+            return dep.error ? `${name} (${dep.error})` : name;
+          });
+        if (failed.length > 0) {
+          setPlatformHint(`Failing: ${failed.join(", ")}`);
+        } else {
+          setPlatformHint(
+            "One or more services are not ready (see GET /platform/ready)"
+          );
+        }
       } catch {
-        if (!cancelled) setPlatformReady("degraded");
+        if (!cancelled) {
+          setPlatformReady("degraded");
+          setPlatformHint("Could not reach API /platform/ready");
+        }
       }
     }
     void pollPlatform();
@@ -400,6 +432,17 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
     return list;
   }, [instruments]);
 
+  async function copyToken() {
+    if (!token) return;
+    try {
+      await navigator.clipboard.writeText(token);
+      setTokenCopied(true);
+      window.setTimeout(() => setTokenCopied(false), 2_000);
+    } catch {
+      setError("Could not copy token to clipboard");
+    }
+  }
+
   return (
     <>
       <section className="panel auth-panel">
@@ -410,6 +453,14 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
               <span className="meta"> · {user.email}</span>
             </div>
             <div className="auth-actions">
+              <button
+                type="button"
+                disabled={busy || !token}
+                onClick={() => void copyToken()}
+                title="Copy bearer token for API calls"
+              >
+                {tokenCopied ? "Copied" : "Copy token"}
+              </button>
               <button type="button" disabled={busy} onClick={() => void logout()}>
                 Log out
               </button>
@@ -450,7 +501,11 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
             ? "Live stream connected"
             : "Connecting to websocket… (auto-retry)"}
         </div>
-        <div className="status">
+        <div
+          className="status"
+          title={platformHint}
+          aria-label={platformHint}
+        >
           <span
             className={`dot ${platformReady === "ready" ? "live" : ""}`}
           />
@@ -459,6 +514,9 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
             : platformReady === "degraded"
               ? "Platform degraded"
               : "Checking platform…"}
+          {platformReady === "degraded" && (
+            <span className="meta"> · {platformHint}</span>
+          )}
         </div>
       </div>
 
