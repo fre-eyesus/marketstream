@@ -24,7 +24,36 @@ jobs:
           bash scripts/smoke-apps.sh
           bash scripts/smoke-ingest-gate.sh
           bash -n scripts/drill-ingest-gate.sh
+          bash -n scripts/drill-am-silence.sh
           bash -n scripts/am-silence.sh
+
+  am-silence-drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: marketstream
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start Alertmanager only
+        run: docker compose up -d alertmanager
+      - name: Wait for Alertmanager
+        run: |
+          for i in $(seq 1 45); do
+            if curl -sf http://localhost:9093/-/healthy >/dev/null; then
+              echo "alertmanager healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs --tail=80 alertmanager
+          exit 1
+      - name: Silence create→expire drill
+        # Local path is `pnpm drill:am-silence`; CI skips pnpm and calls the script.
+        run: bash scripts/drill-am-silence.sh
+      - name: Tear down
+        if: always()
+        run: docker compose rm -sf alertmanager
 
   ingest-gate-drill:
     runs-on: ubuntu-latest
