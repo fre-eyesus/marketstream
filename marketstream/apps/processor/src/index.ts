@@ -33,6 +33,10 @@ const tickDuplicates = metrics.counter(
   "marketstream_processor_tick_duplicates_total",
   "Tick redeliveries skipped after bar-apply claim"
 );
+const openBarsGauge = metrics.gauge(
+  "marketstream_processor_open_bars",
+  "Open bars currently held in processor memory"
+);
 
 async function main(): Promise<void> {
   if (config.dotenvPath) {
@@ -59,10 +63,14 @@ async function main(): Promise<void> {
     onBarEmitted: (bar) => barsEmitted.inc({ symbol: bar.symbol }),
     onLateTick: (tick) => lateTicks.inc({ symbol: tick.symbol }),
     onTickDuplicate: (tick) => tickDuplicates.inc({ symbol: tick.symbol }),
-    onTickProcessed: (tick) => ticksProcessed.inc({ symbol: tick.symbol }),
+    onTickProcessed: (tick) => {
+      ticksProcessed.inc({ symbol: tick.symbol });
+      openBarsGauge.set({}, pipeline.openBars.size);
+    },
   });
 
   const restored = await pipeline.restoreOpenBars();
+  openBarsGauge.set({}, pipeline.openBars.size);
   log.info("Restored open bars", { count: restored });
 
   startMetricsServer(metrics, 9102, {
@@ -79,15 +87,21 @@ async function main(): Promise<void> {
           }),
       },
     ],
+    healthExtras: () => ({ openBars: pipeline.openBars.size }),
   });
   log.info("Processor started");
 
   const idleTimer = setInterval(() => {
-    void pipeline.flushIdleBars().catch((error) => {
-      log.error("Idle bar flush failed", {
-        error: error instanceof Error ? error.message : String(error),
+    void pipeline
+      .flushIdleBars()
+      .then(() => {
+        openBarsGauge.set({}, pipeline.openBars.size);
+      })
+      .catch((error) => {
+        log.error("Idle bar flush failed", {
+          error: error instanceof Error ? error.message : String(error),
+        });
       });
-    });
   }, config.BAR_IDLE_FLUSH_MS);
 
   await runConsumer(
