@@ -31,6 +31,16 @@ const EnvSchema = z.object({
    * Example: `ingestion=http://localhost:3003/ready,processor=http://localhost:9102/ready`
    */
   PLATFORM_READY_URLS: z.string().default(""),
+  /**
+   * Seconds after API process start during which failed `/platform/ready`
+   * checks do not publish `marketstream_platform_ready=0` or failure counters
+   * (avoids cold-start alert noise before deps finish booting).
+   */
+  PLATFORM_READY_COLD_START_GRACE_SEC: z.coerce
+    .number()
+    .int()
+    .nonnegative()
+    .default(120),
   /** Max tick posts per client IP per second (0 disables). */
   INGESTION_RATE_LIMIT_PER_SEC: z.coerce.number().int().nonnegative().default(200),
   /** Redis TTL for open-bar keys (seconds). 0 disables expiry. */

@@ -151,6 +151,9 @@ export function createApp(
   const db = createPool(config.DATABASE_URL);
   const redis = createRedisClient(config.REDIS_URL);
   const tokenTtl = config.AUTH_TOKEN_TTL_SEC;
+  const coldStartGraceMs =
+    config.PLATFORM_READY_COLD_START_GRACE_SEC * 1000;
+  const processStartedAt = Date.now();
   const rateLimiter = createFixedWindowRateLimiter(
     config.API_RATE_LIMIT_PER_SEC,
     1000
@@ -252,8 +255,15 @@ export function createApp(
           config.platformReadyUrls
         );
         if (platformMetrics) {
-          platformMetrics.ready.set({}, report.ok ? 1 : 0);
-          if (!report.ok) {
+          const inColdStart =
+            Date.now() - processStartedAt < coldStartGraceMs;
+          if (report.ok) {
+            // Always publish success so scrapers see ready as soon as deps are up.
+            platformMetrics.ready.set({}, 1);
+          } else if (!inColdStart) {
+            // Suppress not-ready gauge + failure counters during cold start
+            // so MarketStreamPlatformNotReady does not fire before first settled poll.
+            platformMetrics.ready.set({}, 0);
             platformMetrics.failures.inc({});
           }
         }

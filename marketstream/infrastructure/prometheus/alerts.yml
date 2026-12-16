@@ -35,11 +35,13 @@ groups:
 
       - alert: MarketStreamPlatformNotReady
         expr: marketstream_platform_ready == 0
-        for: 2m
+        for: 5m
         labels:
           severity: critical
         annotations:
           summary: "API platform-ready gauge reports not ready"
+          description: "Gauge stays unset during PLATFORM_READY_COLD_START_GRACE_SEC; fires only after settled not-ready. See ops-runbook § MarketStreamPlatformNotReady."
+          runbook_url: "docs/ops-runbook.md#marketstreamplatformnotready"
 
       - alert: MarketStreamPlatformReadyFailureSpike
         expr: rate(marketstream_platform_ready_failures_total[5m]) > 0.2
