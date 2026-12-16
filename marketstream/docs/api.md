@@ -31,10 +31,10 @@ Send `Authorization: Bearer <token>` on owned routes.
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Liveness (`{ ok, service }`) |
-| GET | `/meta` | Service metadata (version, auth mode, `authTokenTtlSec`, CORS allow/expose headers, key routes) |
+| GET | `/meta` | Service metadata (version, auth mode, `authTokenTtlSec`, `platformReadyColdStartGraceSec`, CORS allow/expose headers, key routes) |
 | GET | `/openapi.yaml` | OpenAPI 3 stub |
 | GET | `/ready` | Dependency readiness (Postgres, Redis, Kafka); **503** if any probe fails |
-| GET | `/platform/ready` | Aggregates `PLATFORM_READY_URLS` service `/ready` checks; **503** if any fail or unset |
+| GET | `/platform/ready` | Aggregates `PLATFORM_READY_URLS` service `/ready` checks; **503** if any fail or unset. Failed checks do not publish `marketstream_platform_ready=0` during `PLATFORM_READY_COLD_START_GRACE_SEC` (default 120s). |
 | GET | `/instruments` | Active instruments (`?refresh=1` bypasses Redis cache) |
 | POST | `/instruments/refresh` | Rebuild instruments Redis cache |
 | GET | `/users` | Users (demo directory) |

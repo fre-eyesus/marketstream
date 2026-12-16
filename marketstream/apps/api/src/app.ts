@@ -228,6 +228,8 @@ export function createApp(
           version: "0.1.0",
           auth: "lite-email",
           authTokenTtlSec: tokenTtl,
+          platformReadyColdStartGraceSec:
+            config.PLATFORM_READY_COLD_START_GRACE_SEC,
           cors: {
             allowOrigin: "*",
             allowHeaders: [
