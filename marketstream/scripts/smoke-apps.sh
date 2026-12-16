@@ -14,6 +14,7 @@ echo "== compose apps profile config =="
 mapfile -t SERVICES < <(docker compose --profile apps config --services | sort)
 expected=(
   alert-worker
+  alertmanager
   api
   bootstrap
   ingestion
@@ -71,6 +72,41 @@ for anchor in "${RUNBOOK_URLS[@]}"; do
   fi
   echo "anchor ok: #$anchor"
 done
+
+PROM_URL="${PROM_URL:-http://localhost:9090}"
+AM_URL="${AM_URL:-http://localhost:9093}"
+
+echo "== optional Prometheus / Alertmanager =="
+if curl -sf "$PROM_URL/-/healthy" >/dev/null 2>&1; then
+  rules_json="$(curl -sf "$PROM_URL/api/v1/rules")"
+  rule_count="$(
+    printf '%s' "$rules_json" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+groups=d.get("data",{}).get("groups",[])
+print(sum(len(g.get("rules",[])) for g in groups))
+'
+  )"
+  if [[ "$rule_count" -lt 1 ]]; then
+    echo "Prometheus healthy but no alert rules loaded (check alerts.yml mount)" >&2
+    exit 1
+  fi
+  echo "prometheus rules loaded: $rule_count"
+  # Confirm Alertmanager is reachable from Prometheus config when AM is up.
+  if curl -sf "$AM_URL/-/healthy" >/dev/null 2>&1; then
+    echo "alertmanager healthy at $AM_URL"
+    am_status="$(curl -sf "$PROM_URL/api/v1/alertmanagers")"
+    if ! printf '%s' "$am_status" | grep -q '9093'; then
+      echo "Prometheus does not list Alertmanager :9093 — check prometheus.yml alerting block" >&2
+      exit 1
+    fi
+    echo "prometheus → alertmanager wiring ok"
+  else
+    echo "alertmanager not up — skipped AM wiring check"
+  fi
+else
+  echo "Prometheus not up — skipped rules/AM checks"
+fi
 
 echo "== optional live endpoints =="
 if curl -sf "$API_URL/health" >/dev/null 2>&1; then
