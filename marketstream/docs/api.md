@@ -27,6 +27,7 @@ Send `Authorization: Bearer <token>` on owned routes.
 | GET | `/users` | Users (demo directory) |
 | GET | `/bars/:symbol?interval=1s&limit=100` | Recent bars (`interval` ∈ 1s,1m,5m,1h; limit 1–500) |
 | GET | `/ticks/last/:symbol` | Last tick from Redis |
+| GET | `/ticks/:symbol?limit=50` | Recent ticks from TimescaleDB (limit 1–500) |
 
 ## Owned (requires bearer)
 

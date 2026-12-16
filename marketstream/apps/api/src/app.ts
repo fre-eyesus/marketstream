@@ -10,6 +10,7 @@ import {
   createPool,
   deactivateAlertRule,
   getRecentBars,
+  getRecentTicks,
   getUserByEmail,
   insertAlertRule,
   listAlertRules,
@@ -313,6 +314,22 @@ export function createApp(config: AppConfig): {
           return;
         }
         sendJson(res, 200, JSON.parse(raw));
+        return;
+      }
+
+      if (req.method === "GET" && url.pathname.startsWith("/ticks/")) {
+        const symbol = decodeURIComponent(url.pathname.slice("/ticks/".length));
+        if (!symbol || symbol.includes("/")) {
+          sendJson(res, 400, { error: "symbol required" });
+          return;
+        }
+        const limitRaw = Number(url.searchParams.get("limit") ?? 50);
+        if (!Number.isFinite(limitRaw) || limitRaw < 1) {
+          sendJson(res, 400, { error: "limit must be a positive number" });
+          return;
+        }
+        const ticks = await getRecentTicks(db, symbol, limitRaw);
+        sendJson(res, 200, ticks);
         return;
       }
 
