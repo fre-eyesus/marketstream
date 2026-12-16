@@ -30,6 +30,7 @@ pnpm apps:rebuild:ingestion  # ingestion only (API key / rate-limit / rejectsByR
 pnpm apps:rebuild:pipeline   # ingestion+processor+websocket+alert-worker
 pnpm apps:rebuild:simulator  # simulator only
 pnpm drill:ingest-gate       # disposable INGESTION_API_KEY live gate-on drill (no secrets in git)
+# DRILL_SKIP_SIMULATOR=1 pnpm drill:ingest-gate   # ingestion-only (CI nightly / lighter)
 pnpm obs:recreate            # force-recreate Prometheus/Alertmanager/Grafana/blackbox
 pnpm apps:logs
 pnpm apps:down

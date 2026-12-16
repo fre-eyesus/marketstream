@@ -9,6 +9,7 @@ cd "$ROOT"
 
 INGESTION_URL="${INGESTION_URL:-http://localhost:3003}"
 KEEP_GATE="${DRILL_KEEP_GATE:-0}"
+SKIP_SIMULATOR="${DRILL_SKIP_SIMULATOR:-0}"
 
 if [[ -z "${INGESTION_API_KEY:-}" ]]; then
   INGESTION_API_KEY="drill-$(openssl rand -hex 8)"
@@ -18,9 +19,14 @@ else
   echo "using existing INGESTION_API_KEY from environment (not printed)"
 fi
 
-echo "== recreate ingestion + simulator with gate on =="
+RECREATE_SERVICES=(ingestion)
+if [[ "$SKIP_SIMULATOR" != "1" ]]; then
+  RECREATE_SERVICES+=(simulator)
+fi
+
+echo "== recreate ${RECREATE_SERVICES[*]} with gate on =="
 docker compose --profile apps up -d --force-recreate --no-deps --no-build \
-  ingestion simulator
+  "${RECREATE_SERVICES[@]}"
 
 echo "== wait for ingestion /health =="
 deadline=$((SECONDS + 60))
@@ -55,7 +61,7 @@ fi
 echo "== tear down gate (empty key) =="
 unset INGESTION_API_KEY
 docker compose --profile apps up -d --force-recreate --no-deps --no-build \
-  ingestion simulator
+  "${RECREATE_SERVICES[@]}"
 
 deadline=$((SECONDS + 60))
 until curl -sf "$INGESTION_URL/health" >/dev/null 2>&1; do

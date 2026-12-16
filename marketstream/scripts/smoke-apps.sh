@@ -317,8 +317,17 @@ if ! grep -q 'openssl rand' "$DRILL_GATE"; then
   echo "drill-ingest-gate should generate a disposable key" >&2
   exit 1
 fi
+if ! grep -q 'DRILL_SKIP_SIMULATOR' "$DRILL_GATE"; then
+  echo "drill-ingest-gate should support DRILL_SKIP_SIMULATOR for lighter CI drills" >&2
+  exit 1
+fi
 if ! grep -q 'pnpm drill:ingest-gate' "$RUNBOOK"; then
   echo "ops-runbook should document drill:ingest-gate" >&2
+  exit 1
+fi
+NIGHTLY_WF="$(cd "$ROOT/.." && pwd)/.github/workflows/nightly-ops.yml"
+if [[ ! -f "$NIGHTLY_WF" ]] || ! grep -q 'DRILL_SKIP_SIMULATOR=1' "$NIGHTLY_WF"; then
+  echo "missing nightly-ops workflow with DRILL_SKIP_SIMULATOR=1 drill" >&2
   exit 1
 fi
 echo "ingest gate drill helper ok"

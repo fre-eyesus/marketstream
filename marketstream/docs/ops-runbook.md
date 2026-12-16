@@ -93,6 +93,8 @@ tears the gate back down — never prints the key):
 
 ```bash
 pnpm drill:ingest-gate
+# Ingestion-only (skip simulator recreate; used by nightly CI):
+DRILL_SKIP_SIMULATOR=1 pnpm drill:ingest-gate
 # Leave gate on after the probe (manual tear-down later):
 DRILL_KEEP_GATE=1 pnpm drill:ingest-gate
 ```

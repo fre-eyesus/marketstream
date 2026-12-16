@@ -1,0 +1,75 @@
+name: nightly-ops
+
+# Light ops drills on a schedule. Builds only tools + ingestion (skips full apps
+# profile / simulator) so the job stays under a typical Actions budget.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-ops
+  cancel-in-progress: true
+
+jobs:
+  smoke-static:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: marketstream
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static smoke-apps + ingest-gate docs
+        run: |
+          bash scripts/smoke-apps.sh
+          bash scripts/smoke-ingest-gate.sh
+          bash -n scripts/drill-ingest-gate.sh
+          bash -n scripts/am-silence.sh
+
+  ingest-gate-drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: marketstream
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start infra
+        run: docker compose up -d postgres redis redpanda
+      - name: Wait for infra
+        run: |
+          for i in $(seq 1 90); do
+            pg=$(docker inspect -f '{{.State.Health.Status}}' marketstream-postgres 2>/dev/null || echo starting)
+            rd=$(docker inspect -f '{{.State.Health.Status}}' marketstream-redis 2>/dev/null || echo starting)
+            rp=$(docker inspect -f '{{.State.Health.Status}}' marketstream-redpanda 2>/dev/null || echo starting)
+            echo "attempt $i postgres=$pg redis=$rd redpanda=$rp"
+            if [ "$pg" = healthy ] && [ "$rd" = healthy ] && [ "$rp" = healthy ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose ps
+          exit 1
+      - name: Build bootstrap tools + ingestion only
+        run: docker compose --profile apps build bootstrap ingestion
+      - name: Bootstrap topics/schema/seed
+        run: docker compose --profile apps up --no-build bootstrap
+      - name: Start ingestion (gate off)
+        run: docker compose --profile apps up -d --no-build --no-deps ingestion
+      - name: Wait for ingestion health
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3003/health >/dev/null; then
+              echo "ingestion healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose --profile apps logs --tail=80 ingestion
+          exit 1
+      - name: Disposable-key ingest gate drill (no simulator)
+        # Local path is `pnpm drill:ingest-gate`; CI skips pnpm and calls the script.
+        run: DRILL_SKIP_SIMULATOR=1 bash scripts/drill-ingest-gate.sh
+      - name: Tear down
+        if: always()
+        run: docker compose --profile apps down -v
