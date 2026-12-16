@@ -17,7 +17,8 @@
 - Dashboard: cold-start grace countdown; copy bearer token; degraded status shows failing deps
 - WebSocket protocol + app-level heartbeat (`WEBSOCKET_PING_INTERVAL_MS`, `action:ping`)
 - API: `/ready`, `/platform/ready`, `/meta` (auth TTL + CORS), `/ticks/:symbol`, `GET /alerts/:id`
-- OpenAPI stub documents CORS expose headers and WS ping protocol
+- OpenAPI stub documents CORS expose headers, WS ping protocol, and ingestion `/ticks` gates
+- SECURITY notes for ingest gates and secrets hygiene (Slack / remote_write / API key)
 - Default + seeded symbols include NVDA and META
 
 ### Ops

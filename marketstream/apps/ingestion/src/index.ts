@@ -85,7 +85,14 @@ async function main(): Promise<void> {
 
     if (req.method === "GET" && url.pathname === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true, service: "ingestion" }));
+      res.end(
+        JSON.stringify({
+          ok: true,
+          service: "ingestion",
+          apiKeyGate: Boolean(apiKeyExpected.trim()),
+          ipAllowlistSize: ipAllowlist ? ipAllowlist.size : 0,
+        })
+      );
       return;
     }
 
@@ -103,7 +110,13 @@ async function main(): Promise<void> {
       res.writeHead(report.ok ? 200 : 503, {
         "Content-Type": "application/json",
       });
-      res.end(JSON.stringify(report));
+      res.end(
+        JSON.stringify({
+          ...report,
+          apiKeyGate: Boolean(apiKeyExpected.trim()),
+          ipAllowlistSize: ipAllowlist ? ipAllowlist.size : 0,
+        })
+      );
       return;
     }
 

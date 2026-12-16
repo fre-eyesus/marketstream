@@ -10,6 +10,11 @@ info:
     `Access-Control-Expose-Headers` includes `X-Request-Id` so browsers can
     read the correlation id.
 
+    **Ingestion** (separate service, default `http://localhost:3003`):
+    `POST /ticks` accepts tick JSON. Optional gates when env is set:
+    `INGESTION_API_KEY` via `X-API-Key` or `Authorization: Bearer`, and
+    `INGESTION_IP_ALLOWLIST` (403 when denied). Both off by default.
+
     **WebSocket** (separate service, default `ws://localhost:3002`):
     clients may send `{ "action": "ping" }` and receive
     `{ "channel": "system", "data": { "message": "pong", "ts": "..." } }`.
@@ -20,11 +25,15 @@ info:
     `{ "action": "subscribe_all" }`.
 servers:
   - url: http://localhost:3001
+    description: API
+  - url: http://localhost:3003
+    description: Ingestion
 tags:
   - name: system
   - name: auth
   - name: market
   - name: alerts
+  - name: ingestion
 paths:
   /health:
     get:
@@ -318,12 +327,77 @@ paths:
       responses:
         "200":
           description: Disabled
+  /ticks:
+    post:
+      tags: [ingestion]
+      servers:
+        - url: http://localhost:3003
+      summary: Accept a market tick
+      description: |
+        Rate-limited per client IP. When `INGESTION_API_KEY` is set, require
+        `X-API-Key` or Bearer matching that value. When `INGESTION_IP_ALLOWLIST`
+        is set, non-matching clients receive 403.
+      security:
+        - {}
+        - ingestApiKey: []
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: X-API-Key
+          required: false
+          schema:
+            type: string
+          description: Preferred when INGESTION_API_KEY is configured
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Tick"
+      responses:
+        "202":
+          description: Accepted
+        "400":
+          description: Invalid tick
+        "401":
+          description: Missing or invalid API key
+        "403":
+          description: Client IP not allowlisted
+        "413":
+          description: Payload too large
+        "415":
+          description: Content-Type must be application/json
+        "429":
+          description: Rate limit exceeded
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
+    ingestApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
   schemas:
+    Tick:
+      type: object
+      required: [type, symbol, price, volume, ts]
+      properties:
+        type:
+          type: string
+          enum: [tick]
+        symbol:
+          type: string
+        price:
+          type: number
+        volume:
+          type: number
+        ts:
+          type: string
+          format: date-time
+        source:
+          type: string
+
     User:
       type: object
       required: [id, email, displayName, createdAt]

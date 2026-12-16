@@ -13,6 +13,12 @@ Email security concerns to the repository maintainer. Do not open public issues 
 ## Hardening already present
 
 - Per-IP rate limits on ingestion and mutating API routes
+- Optional ingestion `INGESTION_API_KEY` (`X-API-Key` / Bearer) and `INGESTION_IP_ALLOWLIST` (both off by default)
 - JSON body size caps
 - Owner-scoped alert CRUD
 - Sliding session TTL with logout / logout-all
+
+## Secrets hygiene
+
+- Do not commit Slack webhook URLs, Prometheus remote_write tokens, or `INGESTION_API_KEY` values.
+- Prefer shell exports / files outside the repo (`PROMETHEUS_REMOTE_WRITE_FILE`, staging Slack drill in `docs/ops-runbook.md`).
