@@ -18,6 +18,18 @@ pnpm smoke:apps       # compose profile + runbook anchors + Prometheus rules/AM 
 SMOKE_APPS_REQUIRE_UP=1 pnpm smoke:apps  # fail if API is not already reachable (no rebuild)
 ```
 
+### Refresh observability config mounts
+
+Grafana dashboards, Prometheus rules/alerts, and Alertmanager templates are
+bind-mounted. After editing those files, recreate only the obs stack (no image
+rebuild, no app restart):
+
+```bash
+pnpm obs:recreate
+# equivalent:
+# docker compose up -d --force-recreate --no-deps prometheus alertmanager grafana blackbox
+```
+
 ### Refresh API/web images (cold-start countdown + dashboard)
 
 `/meta` and `/platform/ready` expose `coldStartRemainingSec` /

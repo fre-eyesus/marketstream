@@ -25,6 +25,7 @@
 
 ### Ops
 - `pnpm am:silence` creates/lists/expires Alertmanager silences for drills (no Slack secrets)
+- `pnpm obs:recreate` force-recreates Prometheus/Alertmanager/Grafana/blackbox (config mounts only)
 - Compose `--profile apps` with bootstrap, resource limits, and service images
 - GHCR publish workflow; CI integration job on master
 - Ingestion/API CORS, body size caps, per-IP rate limits

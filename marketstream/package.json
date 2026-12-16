@@ -33,6 +33,7 @@
     "am:silence": "bash scripts/am-silence.sh",
     "wait:ready": "bash scripts/wait-ready.sh",
     "reset:demo": "bash scripts/reset-demo.sh",
+    "obs:recreate": "docker compose up -d --force-recreate --no-deps prometheus alertmanager grafana blackbox",
     "build:packages": "pnpm --filter './packages/**' run build"
   },
   "engines": {

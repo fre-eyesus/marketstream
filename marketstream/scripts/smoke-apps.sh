@@ -214,6 +214,21 @@ if ! grep -q 'Drill silences' "$RUNBOOK"; then
 fi
 echo "am-silence helper + runbook ok"
 
+echo "== obs:recreate script =="
+if ! grep -q '"obs:recreate"' "$ROOT/package.json"; then
+  echo "package.json missing obs:recreate script" >&2
+  exit 1
+fi
+if ! grep -q 'force-recreate' "$ROOT/package.json"; then
+  echo "obs:recreate should force-recreate prometheus/grafana/alertmanager/blackbox" >&2
+  exit 1
+fi
+if ! grep -q 'Refresh observability config mounts' "$RUNBOOK"; then
+  echo "ops-runbook missing obs:recreate section" >&2
+  exit 1
+fi
+echo "obs:recreate script + runbook ok"
+
 if [[ "${SMOKE_REQUIRE_AM_WEBHOOK:-0}" == "1" ]]; then
   if [[ -z "${ALERTMANAGER_WEBHOOK_URL:-}" && -z "${ALERTMANAGER_SLACK_API_URL:-}" ]]; then
     echo "SMOKE_REQUIRE_AM_WEBHOOK=1 but neither ALERTMANAGER_SLACK_API_URL nor ALERTMANAGER_WEBHOOK_URL is set" >&2
