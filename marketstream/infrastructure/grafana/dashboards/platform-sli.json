@@ -281,7 +281,7 @@
         },
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum by (reason) (rate(marketstream_ingestion_ticks_rejected_total[5m]))",
+          "expr": "marketstream:ingestion_rejects_by_reason:rate5m",
           "legendFormat": "{{reason}}",
           "refId": "B"
         }

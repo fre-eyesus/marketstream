@@ -33,3 +33,8 @@ groups:
       - record: marketstream:ingestion_rejects:rate5m
         expr: |
           sum(rate(marketstream_ingestion_ticks_rejected_total[5m])) or vector(0)
+
+      # Same window, broken out by reject reason (invalid, rate_limit, unauthorized, …).
+      - record: marketstream:ingestion_rejects_by_reason:rate5m
+        expr: |
+          sum by (reason) (rate(marketstream_ingestion_ticks_rejected_total[5m]))
