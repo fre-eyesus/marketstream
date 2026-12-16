@@ -6,8 +6,13 @@ import { TickSchema } from "@marketstream/schemas";
 const config = loadConfig();
 const log = createLogger({ service: "simulator", level: config.LOG_LEVEL });
 
+const symbols = (
+  process.env.SIM_SYMBOLS?.split(",").map((s) => s.trim()).filter(Boolean) ??
+  [...DEFAULT_SYMBOLS]
+);
+
 const prices = new Map<string, number>(
-  DEFAULT_SYMBOLS.map((symbol) => [symbol, 100 + Math.random() * 100])
+  symbols.map((symbol) => [symbol, 100 + Math.random() * 100])
 );
 
 const intervalMs = Number(process.env.SIM_INTERVAL_MS ?? 250);
@@ -43,14 +48,14 @@ async function sendTick(symbol: string): Promise<void> {
 
 async function main(): Promise<void> {
   log.info("Simulator started", {
-    symbols: [...DEFAULT_SYMBOLS],
+    symbols,
     intervalMs,
     ingestionUrl,
   });
 
   const timer = setInterval(() => {
     void (async () => {
-      for (const symbol of DEFAULT_SYMBOLS) {
+      for (const symbol of symbols) {
         try {
           await sendTick(symbol);
         } catch (error) {

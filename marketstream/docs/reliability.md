@@ -57,7 +57,7 @@ RUN_INTEGRATION=1 pnpm test:integration
 
 Shipped for local/demo operation: durable bars, claim-safe redelivery, auth-lite ownership,
 platform ready, compose apps profile, GHCR publish, WS/processor/ingestion integration tests,
-smoke script, Prometheus alert rules.
+smoke script, Prometheus alert rules. API/processor/web Docker images build locally.
 
 ## Remaining (beyond MVP)
 
