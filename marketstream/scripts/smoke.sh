@@ -5,6 +5,9 @@ API_URL="${API_URL:-http://localhost:3001}"
 INGESTION_URL="${INGESTION_URL:-http://localhost:3003}"
 WS_HTTP_URL="${WS_HTTP_URL:-http://localhost:3002}"
 
+echo "== meta =="
+curl -sf "$API_URL/meta" | tee /dev/stderr | grep -q '"name":"marketstream"'
+
 echo "== health =="
 curl -sf "$API_URL/health" | tee /dev/stderr | grep -q '"ok":true'
 curl -sf "$INGESTION_URL/health" | tee /dev/stderr | grep -q '"ok":true'

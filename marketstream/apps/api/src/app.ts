@@ -121,6 +121,21 @@ export function createApp(config: AppConfig): {
         return;
       }
 
+      if (req.method === "GET" && url.pathname === "/meta") {
+        sendJson(res, 200, {
+          name: "marketstream",
+          service: "api",
+          version: "0.1.0",
+          auth: "lite-email",
+          endpoints: {
+            ready: "/ready",
+            platformReady: "/platform/ready",
+            docs: "docs/api.md",
+          },
+        });
+        return;
+      }
+
       if (req.method === "GET" && url.pathname === "/platform/ready") {
         const report = await checkPlatformGatewayReady(
           config.platformReadyUrls
