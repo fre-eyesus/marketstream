@@ -21,6 +21,7 @@
     "seed": "tsx scripts/seed.ts",
     "bootstrap": "pnpm topics && pnpm migrate && pnpm seed",
     "benchmark": "tsx scripts/benchmark.ts",
+    "smoke": "bash scripts/smoke.sh",
     "build:packages": "pnpm --filter './packages/**' run build"
   },
   "engines": {
