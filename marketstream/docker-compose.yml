@@ -194,6 +194,7 @@ services:
     environment:
       <<: *app-environment
       WEBSOCKET_PORT: "3002"
+      WEBSOCKET_PING_INTERVAL_MS: "30000"
     deploy:
       resources: *app-resources
     ports:

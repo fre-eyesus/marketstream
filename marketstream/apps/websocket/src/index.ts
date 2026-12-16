@@ -26,7 +26,14 @@ const messagesSent = metrics.counter(
 type ClientState = {
   socket: WebSocket;
   symbols: Set<string> | null;
+  alive: boolean;
+  pingTimer?: ReturnType<typeof setInterval>;
 };
+
+const pingIntervalMs = Math.max(
+  0,
+  Number(process.env.WEBSOCKET_PING_INTERVAL_MS ?? 30_000)
+);
 
 async function main(): Promise<void> {
   const clients = new Set<ClientState>();
@@ -95,7 +102,7 @@ async function main(): Promise<void> {
 
   const wss = new WebSocketServer({ server });
   wss.on("connection", (socket) => {
-    const state: ClientState = { socket, symbols: null };
+    const state: ClientState = { socket, symbols: null, alive: true };
     clients.add(state);
     connections.set({}, clients.size);
     log.info("Client connected", { clients: clients.size });
@@ -110,9 +117,27 @@ async function main(): Promise<void> {
             RedisChannels.bars,
             RedisChannels.alerts,
           ],
+          pingIntervalMs: pingIntervalMs > 0 ? pingIntervalMs : null,
         },
       })
     );
+
+    if (pingIntervalMs > 0) {
+      state.pingTimer = setInterval(() => {
+        if (socket.readyState !== socket.OPEN) return;
+        if (!state.alive) {
+          log.info("Terminating unresponsive websocket client");
+          socket.terminate();
+          return;
+        }
+        state.alive = false;
+        socket.ping();
+      }, pingIntervalMs);
+    }
+
+    socket.on("pong", () => {
+      state.alive = true;
+    });
 
     socket.on("message", (raw) => {
       try {
@@ -120,6 +145,16 @@ async function main(): Promise<void> {
           action?: string;
           symbols?: string[];
         };
+        if (msg.action === "ping") {
+          state.alive = true;
+          socket.send(
+            JSON.stringify({
+              channel: "system",
+              data: { message: "pong", ts: new Date().toISOString() },
+            })
+          );
+          return;
+        }
         if (msg.action === "subscribe" && Array.isArray(msg.symbols)) {
           state.symbols = new Set(msg.symbols);
           socket.send(
@@ -137,10 +172,13 @@ async function main(): Promise<void> {
       }
     });
 
-    socket.on("close", () => {
+    const cleanup = () => {
+      if (state.pingTimer) clearInterval(state.pingTimer);
       clients.delete(state);
       connections.set({}, clients.size);
-    });
+    };
+    socket.on("close", cleanup);
+    socket.on("error", cleanup);
   });
 
   const metricsPort = Number(process.env.WEBSOCKET_METRICS_PORT ?? 9104);

@@ -149,6 +149,8 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
     let retryMs = 500;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
+    let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
+
     const connect = () => {
       if (closed) return;
       socket = new WebSocket(wsUrl);
@@ -156,9 +158,19 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
         setConnected(true);
         retryMs = 500;
         socket?.send(JSON.stringify({ action: "subscribe_all" }));
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => {
+          if (socket?.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ action: "ping" }));
+          }
+        }, 25_000);
       };
       socket.onclose = () => {
         setConnected(false);
+        if (heartbeatTimer) {
+          clearInterval(heartbeatTimer);
+          heartbeatTimer = undefined;
+        }
         if (closed) return;
         retryTimer = setTimeout(connect, retryMs);
         retryMs = Math.min(retryMs * 2, 8000);
@@ -167,8 +179,14 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
         try {
           const msg = JSON.parse(String(event.data)) as {
             channel: string;
-            data: Tick | Bar | AlertEvent;
+            data: Tick | Bar | AlertEvent | { message?: string };
           };
+          if (
+            msg.channel === "system" &&
+            (msg.data as { message?: string })?.message === "pong"
+          ) {
+            return;
+          }
           if (msg.channel.includes("ticks") && (msg.data as Tick)?.type === "tick") {
             const tick = msg.data as Tick;
             setTicks((prev) => ({ ...prev, [tick.symbol]: tick }));
@@ -198,6 +216,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
     return () => {
       closed = true;
       if (retryTimer) clearTimeout(retryTimer);
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
       socket?.close();
     };
   }, [wsUrl]);

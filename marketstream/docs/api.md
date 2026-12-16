@@ -59,6 +59,9 @@ Ingestion (`http://localhost:3003`):
 | POST | `/ticks` | Accept a tick JSON body (`Content-Type: application/json`, max ~64KB, rate-limited per IP) |
 
 WebSocket HTTP (`http://localhost:3002`): `/health`, `/ready` (Redis).
+WS clients may send `{ "action": "ping" }` and receive `{ channel: "system", data: { message: "pong" } }`.
+The server also sends protocol-level pings every `WEBSOCKET_PING_INTERVAL_MS` (default 30s; `0` disables) and terminates clients that miss a pong.
+Optional filter: `{ "action": "subscribe", "symbols": ["AAPL"] }` or `{ "action": "subscribe_all" }`.
 
 Status/metrics ports also expose `/health`, `/ready`, `/metrics`:
 ingestion `9101`, processor `9102`, api `9103`, websocket `9104`, alert-worker `9105`.
