@@ -56,7 +56,7 @@ RUN_INTEGRATION=1 pnpm test:integration
 ## Remaining gaps
 
 - Auth-lite is email-only (no passwords/OAuth); tokens are opaque Redis sessions, not JWTs.
-- Compose `--profile apps` builds/runs services locally; GHCR push runs on master via `.github/workflows/docker.yml`.
+- Compose `--profile apps` builds/runs services locally; GHCR push runs on master via `.github/workflows/docker.yml` (API image build verified locally).
 - Platform gateway: API `GET /platform/ready` aggregates `PLATFORM_READY_URLS`.
 - WebSocket fan-out covered by `apps/websocket/src/fanout.integration.test.ts`.
 - Smoke: `pnpm smoke` (requires running services).

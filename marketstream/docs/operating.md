@@ -1,5 +1,7 @@
 # Operating MarketStream
 
+Common Make targets (from `marketstream/`): `make infra-up`, `make bootstrap`, `make apps-up`, `make integration`, `make smoke`.
+
 ## Local (host processes)
 
 ```bash
