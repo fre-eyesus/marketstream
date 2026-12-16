@@ -2,6 +2,8 @@
 
 Common Make targets (from `marketstream/`): `make infra-up`, `make bootstrap`, `make apps-up`, `make integration`, `make smoke`.
 
+Failure triage: [ops-runbook.md](./ops-runbook.md).
+
 ## Local (host processes)
 
 ```bash

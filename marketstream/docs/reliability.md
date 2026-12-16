@@ -62,5 +62,5 @@ smoke script, Prometheus alert rules. API/processor/web Docker images build loca
 ## Remaining (beyond MVP)
 
 - Auth-lite is email-only (no passwords/OAuth); tokens are opaque Redis sessions, not JWTs.
-- No multi-region / HA runbooks; single-node Compose is the reference deploy.
+- Single-node Compose is the reference deploy (see [ops-runbook.md](./ops-runbook.md)); no multi-region HA.
 - Alert previous-price advance is still at-least-once (duplicate Kafka alert emits possible if Redis publish succeeds after a crash mid-emit before price commit — DB trigger rows stay unique).
