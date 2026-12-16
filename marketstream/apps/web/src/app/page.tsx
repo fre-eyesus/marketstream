@@ -8,6 +8,8 @@ const GRAFANA_URL =
   process.env.NEXT_PUBLIC_GRAFANA_URL ?? "http://localhost:3005";
 const ALERTMANAGER_URL =
   process.env.NEXT_PUBLIC_ALERTMANAGER_URL ?? "http://localhost:9093";
+const PROMETHEUS_UI_URL =
+  process.env.NEXT_PUBLIC_PROMETHEUS_URL ?? "http://localhost:9090";
 
 async function getInstruments() {
   try {
@@ -44,6 +46,7 @@ export default async function HomePage() {
         ingestionUrl={INGESTION_URL}
         grafanaUrl={GRAFANA_URL}
         alertmanagerUrl={ALERTMANAGER_URL}
+        prometheusUrl={PROMETHEUS_UI_URL}
       />
     </main>
   );

@@ -327,6 +327,7 @@ services:
         NEXT_PUBLIC_INGESTION_URL: http://localhost:3003
         NEXT_PUBLIC_GRAFANA_URL: http://localhost:3005
         NEXT_PUBLIC_ALERTMANAGER_URL: http://localhost:9093
+        NEXT_PUBLIC_PROMETHEUS_URL: http://localhost:9090
     environment:
       NODE_ENV: production
     ports:

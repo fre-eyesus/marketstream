@@ -65,6 +65,7 @@ type Props = {
   ingestionUrl: string;
   grafanaUrl: string;
   alertmanagerUrl: string;
+  prometheusUrl: string;
 };
 
 const TOKEN_KEY = "marketstream.authToken";
@@ -111,9 +112,11 @@ export function MarketDashboard({
   ingestionUrl,
   grafanaUrl,
   alertmanagerUrl,
+  prometheusUrl,
 }: Props) {
   const grafanaSliUrl = `${grafanaUrl.replace(/\/$/, "")}/d/marketstream-platform-sli`;
   const alertmanagerSilencesUrl = `${alertmanagerUrl.replace(/\/$/, "")}/#/silences`;
+  const prometheusAlertsUrl = `${prometheusUrl.replace(/\/$/, "")}/alerts`;
 
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -945,6 +948,17 @@ export function MarketDashboard({
           title="Create or expire Alertmanager silences during reject-spike drills"
         >
           Alertmanager silences
+        </a>
+        <span className="ops-sep" aria-hidden="true">
+          ·
+        </span>
+        <a
+          href={prometheusAlertsUrl}
+          target="_blank"
+          rel="noreferrer"
+          title="Prometheus alert state (copy silence_cmd from reject-spike)"
+        >
+          Prometheus alerts
         </a>
       </nav>
 

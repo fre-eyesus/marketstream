@@ -177,8 +177,16 @@ if ! grep -q 'alertmanagerSilencesUrl\|/#/silences' "$WEB_DASH"; then
   echo "MarketDashboard missing Alertmanager silences deep-link" >&2
   exit 1
 fi
+if ! grep -q 'prometheusAlertsUrl\|/alerts' "$WEB_DASH"; then
+  echo "MarketDashboard missing Prometheus alerts deep-link" >&2
+  exit 1
+fi
 if ! grep -q 'NEXT_PUBLIC_GRAFANA_URL' "$WEB_PAGE" || ! grep -q 'NEXT_PUBLIC_ALERTMANAGER_URL' "$WEB_PAGE"; then
   echo "web page missing NEXT_PUBLIC_GRAFANA_URL / NEXT_PUBLIC_ALERTMANAGER_URL wiring" >&2
+  exit 1
+fi
+if ! grep -q 'NEXT_PUBLIC_PROMETHEUS_URL' "$WEB_PAGE"; then
+  echo "web page missing NEXT_PUBLIC_PROMETHEUS_URL wiring" >&2
   exit 1
 fi
 if ! grep -q 'NEXT_PUBLIC_GRAFANA_URL' "$ENV_EX" || ! grep -q 'NEXT_PUBLIC_ALERTMANAGER_URL' "$ENV_EX"; then
