@@ -32,12 +32,11 @@ pnpm --filter @marketstream/web dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-The defaults work locally. For custom settings, export backend variables in your
-shell; the backend does not automatically load `.env`. Put dashboard overrides in
-`apps/web/.env.local`.
+Backends load `.env` automatically via `loadConfig()` (shell/CI vars win). Put
+dashboard overrides in `apps/web/.env.local`.
 
 Run `pnpm build`, `pnpm typecheck`, and `pnpm test` to verify changes. See
-[reliability notes](docs/reliability.md) for the current limitations and next work.
+[reliability notes](docs/reliability.md) for durability behavior and remaining gaps.
 
 ## Services
 

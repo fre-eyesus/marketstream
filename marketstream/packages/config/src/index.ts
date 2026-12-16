@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { loadDotEnv } from "./dotenv.js";
 
 const EnvSchema = z.object({
   NODE_ENV: z
@@ -16,18 +17,37 @@ const EnvSchema = z.object({
   WEBSOCKET_PORT: z.coerce.number().int().positive().default(3002),
   METRICS_PORT: z.coerce.number().int().positive().default(9100),
   INGESTION_PORT: z.coerce.number().int().positive().default(3003),
+  /** How often to scan for idle open bars (ms). */
+  BAR_IDLE_FLUSH_MS: z.coerce.number().int().positive().default(500),
+  /**
+   * Flush an open 1s bar this many ms after the bucket ends with no new ticks.
+   * Default 250ms grace after the 1s window.
+   */
+  BAR_IDLE_GRACE_MS: z.coerce.number().int().nonnegative().default(250),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema> & {
   kafkaBrokers: string[];
+  dotenvPath: string | null;
 };
 
-export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+export function loadConfig(
+  env: NodeJS.ProcessEnv = process.env,
+  options?: { loadEnvFile?: boolean; cwd?: string }
+): AppConfig {
+  const shouldLoadFile = options?.loadEnvFile ?? env === process.env;
+  const dotenvPath = shouldLoadFile
+    ? loadDotEnv(options?.cwd ? { cwd: options.cwd } : undefined)
+    : null;
+
   const parsed = EnvSchema.parse(env);
   return {
     ...parsed,
     kafkaBrokers: parsed.KAFKA_BROKERS.split(",")
       .map((b) => b.trim())
       .filter(Boolean),
+    dotenvPath,
   };
 }
+
+export { loadDotEnv };

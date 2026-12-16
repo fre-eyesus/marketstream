@@ -20,9 +20,11 @@ import {
   publishJson,
   RedisChannels,
   RedisKeys,
+  type RedisClient,
 } from "@marketstream/redis";
 import type { AlertRule, AlertTriggered, Tick } from "@marketstream/schemas";
 import { TickSchema } from "@marketstream/schemas";
+import { shouldTrigger } from "./alert-evaluator.js";
 
 const config = loadConfig();
 const log = createLogger({ service: "alert-worker", level: config.LOG_LEVEL });
@@ -32,33 +34,12 @@ const alertsFired = metrics.counter(
   "Alerts triggered"
 );
 
+/** In-memory cache; Redis is source of truth across restarts. */
 const lastPrices = new Map<string, number>();
-
-function shouldTrigger(
-  rule: AlertRule,
-  price: number,
-  previous: number | undefined
-): boolean {
-  // Edge-triggered: fire only when entering the condition from outside it.
-  if (previous === undefined) return false;
-  switch (rule.condition) {
-    case "above":
-      return previous < rule.threshold && price >= rule.threshold;
-    case "below":
-      return previous > rule.threshold && price <= rule.threshold;
-    case "crosses":
-      return (
-        (previous < rule.threshold && price >= rule.threshold) ||
-        (previous > rule.threshold && price <= rule.threshold)
-      );
-    default:
-      return false;
-  }
-}
 
 async function loadRules(
   db: ReturnType<typeof createPool>,
-  redis: ReturnType<typeof createRedisClient>
+  redis: RedisClient
 ): Promise<AlertRule[]> {
   const cached = await redis.get(RedisKeys.alertRules());
   if (cached) return JSON.parse(cached) as AlertRule[];
@@ -67,7 +48,62 @@ async function loadRules(
   return rules;
 }
 
+async function getPreviousPrice(
+  redis: RedisClient,
+  symbol: string
+): Promise<number | undefined> {
+  if (lastPrices.has(symbol)) return lastPrices.get(symbol);
+  const raw = await redis.get(RedisKeys.alertLastPrice(symbol));
+  if (raw === null) return undefined;
+  const value = Number(raw);
+  if (Number.isNaN(value)) return undefined;
+  lastPrices.set(symbol, value);
+  return value;
+}
+
+async function commitPreviousPrice(
+  redis: RedisClient,
+  symbol: string,
+  price: number
+): Promise<void> {
+  await redis.set(RedisKeys.alertLastPrice(symbol), String(price));
+  lastPrices.set(symbol, price);
+}
+
+async function emitAlert(
+  event: AlertTriggered,
+  db: ReturnType<typeof createPool>,
+  producer: Awaited<ReturnType<typeof createProducer>>,
+  redis: RedisClient
+): Promise<void> {
+  await insertAlertTrigger(db, {
+    alertId: event.alertId,
+    userId: event.userId,
+    symbol: event.symbol,
+    condition: event.condition,
+    threshold: event.threshold,
+    price: event.price,
+    ts: event.ts,
+  });
+  await sendJson(producer, TOPICS.ALERTS, {
+    key: event.symbol,
+    value: event,
+  });
+  await publishJson(redis, RedisChannels.alerts, event);
+  alertsFired.inc({ symbol: event.symbol, condition: event.condition });
+  log.info("Alert triggered", {
+    alertId: event.alertId,
+    symbol: event.symbol,
+    price: event.price,
+    threshold: event.threshold,
+  });
+}
+
 async function main(): Promise<void> {
+  if (config.dotenvPath) {
+    log.info("Loaded environment file", { path: config.dotenvPath });
+  }
+
   const db = createPool(config.DATABASE_URL);
   const redis = createRedisClient(config.REDIS_URL);
   const kafka = createKafkaClient({
@@ -97,13 +133,12 @@ async function main(): Promise<void> {
     const rules = (await loadRules(db, redis)).filter(
       (rule) => rule.active && rule.symbol === tick.symbol
     );
-    const previous = lastPrices.get(tick.symbol);
-    lastPrices.set(tick.symbol, tick.price);
+    const previous = await getPreviousPrice(redis, tick.symbol);
 
+    const toEmit: AlertTriggered[] = [];
     for (const rule of rules) {
       if (!shouldTrigger(rule, tick.price, previous)) continue;
-
-      const event: AlertTriggered = {
+      toEmit.push({
         type: "alert.triggered",
         alertId: rule.id,
         userId: rule.userId,
@@ -112,30 +147,14 @@ async function main(): Promise<void> {
         threshold: rule.threshold,
         price: tick.price,
         ts: tick.ts,
-      };
-
-      await insertAlertTrigger(db, {
-        alertId: event.alertId,
-        userId: event.userId,
-        symbol: event.symbol,
-        condition: event.condition,
-        threshold: event.threshold,
-        price: event.price,
-        ts: event.ts,
-      });
-      await sendJson(producer, TOPICS.ALERTS, {
-        key: event.symbol,
-        value: event,
-      });
-      await publishJson(redis, RedisChannels.alerts, event);
-      alertsFired.inc({ symbol: event.symbol, condition: event.condition });
-      log.info("Alert triggered", {
-        alertId: event.alertId,
-        symbol: event.symbol,
-        price: event.price,
-        threshold: event.threshold,
       });
     }
+
+    // Side effects first; only then advance edge state so retries can re-fire.
+    for (const event of toEmit) {
+      await emitAlert(event, db, producer, redis);
+    }
+    await commitPreviousPrice(redis, tick.symbol, tick.price);
   });
 
   const shutdown = async () => {

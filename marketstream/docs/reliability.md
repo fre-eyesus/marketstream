@@ -4,28 +4,25 @@
 - Bar writes upsert on primary key to tolerate reprocessing.
 - Services expose `/health` where applicable and Prometheus metrics on `9101`–`9105`.
 - Delivery semantics: at-least-once (see ADR 005).
+- Backend `loadConfig()` loads the first found `.env` (cwd, parent, or `MARKETSTREAM_ENV_FILE`) without overriding shell/CI variables.
 
-## Current limitations and next work
+## Processor durability
 
-The repository contains the initial end-to-end MVP. The processor now skips invalid
-messages separately from operational failures: DB, Redis, and Kafka write errors
-reject the message handler so failed processing is not reported as successful.
-Regression tests cover validation and error propagation; they do not replace a
-live Kafka recovery test.
+- **Open bars** are persisted in Redis (`bar:open:{symbol}:{interval}` + index) after every update and restored on startup / partition reclaim.
+- **Bucket roll**: a newer 1s bucket flushes the previous open bar (DB upsert, Kafka `market.bars`, Redis last-bar + pub/sub), then opens the new bucket.
+- **Late ticks**: ticks whose bucket is older than the current open bar are merged into the closed bar via `mergeLateTickIntoBar` (OHLC merge, additive volume). Redis last-bar / pub/sub are updated; Kafka is not re-emitted for every late tick.
+- **Idle flush**: a timer (`BAR_IDLE_FLUSH_MS`, default 500) flushes open bars whose bucket ended at least `BAR_IDLE_GRACE_MS` (default 250) ago, so sparse symbols still close bars without waiting for the next tick.
 
-Before treating the pipeline as durable:
+Invalid ticks are skipped without failing the handler. DB / Redis / Kafka write errors reject the handler so Kafka does not commit a lost tick.
 
-- Persist or reconstruct open bars across crashes and partition reassignment.
-  Current aggregation lives in memory, and committed ticks cannot rebuild a lost
-  partial bar automatically. Upserts alone do not guarantee convergence.
-- Define late-tick handling and flush idle buckets. Currently any different
-  timestamp bucket flushes the current bar, including an older incoming bucket.
-- Make alert processing retry-safe. The worker advances its previous-price state
-  before publishing, which can suppress an alert on retry after a partial failure.
-- Add integration coverage for ingestion through persisted bars and WebSocket
-  delivery, including dependency outages and consumer restarts.
-- Add WebSocket reconnect handling in the dashboard and validate API query limits.
+## Alert durability
 
-Local startup also needs explicit environment setup when overriding defaults:
-backend processes do not automatically load the root `.env` file. Export backend
-variables in the launching shell; put dashboard overrides in `apps/web/.env.local`.
+- Edge evaluation uses Redis-backed previous prices (`alert:last-price:{symbol}`).
+- Previous price advances **only after** alert side effects succeed for that tick, so a crash mid-emit can re-fire on retry (at-least-once; duplicate triggers possible if some emits already succeeded).
+
+## Remaining gaps
+
+- Integration coverage for ingestion → persisted bars → WebSocket, including dependency outages and consumer restarts.
+- WebSocket reconnect handling in the dashboard and API query-limit validation.
+- Late-tick volume can inflate under tick redelivery into an already-closed bar.
+- Alert emit is not per-alert idempotent (no dedupe key); duplicates are possible after partial success.
