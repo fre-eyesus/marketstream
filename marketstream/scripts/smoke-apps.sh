@@ -312,8 +312,17 @@ if ! grep -q 'Copy silence_cmd' "$DASHBOARD"; then
   echo "MarketDashboard missing Copy silence_cmd control" >&2
   exit 1
 fi
-if ! grep -q 'ops-links' "$DASHBOARD" || ! grep -A40 'Observability deep links' "$DASHBOARD" | grep -q 'Copy silence_cmd'; then
+if ! grep -q 'silenceCmdFromMeta' "$DASHBOARD" || ! grep -q 'data-silence-source' "$DASHBOARD"; then
+  echo "MarketDashboard should track whether silence_cmd came from /meta" >&2
+  exit 1
+fi
+if ! grep -q 'ops-links' "$DASHBOARD" || ! grep -A60 'Observability deep links' "$DASHBOARD" | grep -q 'Copy silence_cmd'; then
   echo "MarketDashboard should expose Copy silence_cmd in ops-links (always, not only when rejects > 0)" >&2
+  exit 1
+fi
+ADR_SILENCE="$ROOT/docs/decisions/011-reject-spike-silence-cmd.md"
+if [[ ! -f "$ADR_SILENCE" ]] || ! grep -q 'rejectSpikeSilenceCmd' "$ADR_SILENCE"; then
+  echo "missing ADR 011 for canonical rejectSpikeSilenceCmd" >&2
   exit 1
 fi
 if ! grep -q 'rejectSpikeSilenceCmd' "$ROOT/apps/api/src/app.ts"; then
@@ -360,6 +369,18 @@ if ! grep -q 'meta:silence-cmd' "$ROOT/package.json"; then
 fi
 if ! grep -q 'rejectSpikeSilenceCmd' "$META_SILENCE_CMD"; then
   echo "meta-silence-cmd should read rejectSpikeSilenceCmd from /meta" >&2
+  exit 1
+fi
+if ! grep -q 'META_SILENCE_FALLBACK' "$META_SILENCE_CMD"; then
+  echo "meta-silence-cmd should support META_SILENCE_FALLBACK=1 offline path" >&2
+  exit 1
+fi
+bash -n "$META_SILENCE_CMD"
+fallback_out="$(META_SILENCE_FALLBACK=1 API_URL=http://127.0.0.1:9 "$META_SILENCE_CMD" 2>/dev/null || true)"
+if [[ "$fallback_out" != "$shared_silence_cmd" ]]; then
+  echo "meta-silence-cmd FALLBACK should print shared REJECT_SPIKE_SILENCE_CMD" >&2
+  echo "  got:      $fallback_out" >&2
+  echo "  expected: $shared_silence_cmd" >&2
   exit 1
 fi
 if ! grep -q 'Drill silences' "$RUNBOOK"; then

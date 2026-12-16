@@ -27,6 +27,7 @@ DRILL_SKIP_SIMULATOR=1 pnpm drill:ingest-gate  # ingestion-only (matches nightly
 pnpm am:silence                           # Alertmanager drill silences
 pnpm drill:am-silence                     # create→expire silence against live AM
 pnpm meta:silence-cmd                     # print GET /meta rejectSpikeSilenceCmd
+META_SILENCE_FALLBACK=1 pnpm meta:silence-cmd  # offline shared-constant fallback
 pnpm obs:recreate                         # refresh Prom/Grafana/AM mounts
 ```
 

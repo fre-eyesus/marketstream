@@ -243,11 +243,15 @@ same string:
 ```bash
 # Canonical (prints the same string as dashboard Copy silence_cmd):
 pnpm meta:silence-cmd
+# API down? Same string from packages/shared (smoke-locked):
+META_SILENCE_FALLBACK=1 pnpm meta:silence-cmd
 # Equivalent (kept in sync by smoke-apps):
 pnpm am:silence create --alertname MarketStreamIngestionRejectSpike --duration 30m \
   --comment 'ingest reject drill'
 pnpm am:silence list
 ```
+
+See ADR [011](./decisions/011-reject-spike-silence-cmd.md).
 
 Quick create→expire hygiene (local or CI):
 
