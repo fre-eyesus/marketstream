@@ -91,6 +91,19 @@ function sendJson(
   body: unknown,
   extraHeaders?: Record<string, string>
 ): void {
+  let payload = body;
+  if (
+    status >= 400 &&
+    body &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    !("requestId" in (body as Record<string, unknown>))
+  ) {
+    const rid = res.getHeader("X-Request-Id");
+    if (typeof rid === "string" && rid.length > 0) {
+      payload = { ...(body as Record<string, unknown>), requestId: rid };
+    }
+  }
   res.writeHead(status, {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
@@ -100,7 +113,7 @@ function sendJson(
     "Access-Control-Expose-Headers": "X-Request-Id",
     ...extraHeaders,
   });
-  res.end(JSON.stringify(body));
+  res.end(JSON.stringify(payload));
 }
 
 async function refreshAlertCache(
