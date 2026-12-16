@@ -211,6 +211,16 @@ export function createApp(
           service: "api",
           version: "0.1.0",
           auth: "lite-email",
+          authTokenTtlSec: tokenTtl,
+          cors: {
+            allowOrigin: "*",
+            allowHeaders: [
+              "Content-Type",
+              "Authorization",
+              "X-Request-Id",
+            ],
+            exposeHeaders: ["X-Request-Id"],
+          },
           endpoints: {
             ready: "/ready",
             platformReady: "/platform/ready",
