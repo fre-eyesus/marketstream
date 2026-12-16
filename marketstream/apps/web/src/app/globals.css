@@ -56,6 +56,13 @@ main {
   line-height: 1.5;
 }
 
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: center;
+}
+
 .status {
   display: inline-flex;
   align-items: center;
