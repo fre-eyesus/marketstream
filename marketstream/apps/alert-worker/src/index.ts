@@ -179,7 +179,10 @@ async function main(): Promise<void> {
       });
     }
 
-    // Side effects first; only then advance edge state so retries can re-fire.
+    // Emit all matching alerts before advancing edge state. If any emit throws,
+    // previous price stays put so Kafka retry can re-evaluate the edge.
+    // DB insert is claim-deduped on (alert_id, ts), so successful emits are not
+    // double-written on retry (Kafka/Redis fan-out may still duplicate).
     for (const event of toEmit) {
       await emitAlert(event, db, producer, redis);
     }
