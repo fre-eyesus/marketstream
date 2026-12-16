@@ -24,6 +24,27 @@ class Counter {
     this.values.set(key, (this.values.get(key) ?? 0) + by);
   }
 
+  /** Current value for an exact label set (0 when unseen). */
+  get(labels: Labels = {}): number {
+    return this.values.get(labelsKey(labels)) ?? 0;
+  }
+
+  /**
+   * Sum values grouped by one label name (e.g. reason → counts).
+   * Series missing the label are skipped.
+   */
+  totalsBy(label: string): Record<string, number> {
+    const out: Record<string, number> = {};
+    const re = new RegExp(`(?:^|,)${label}="([^"]*)"`);
+    for (const [key, value] of this.values) {
+      const match = key.match(re);
+      if (!match) continue;
+      const name = match[1] ?? "";
+      out[name] = (out[name] ?? 0) + value;
+    }
+    return out;
+  }
+
   render(): string {
     const lines = [`# HELP ${this.name} ${this.help}`, `# TYPE ${this.name} counter`];
     for (const [key, value] of this.values) {

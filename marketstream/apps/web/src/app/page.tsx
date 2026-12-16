@@ -2,6 +2,8 @@ import { MarketDashboard } from "@/components/MarketDashboard";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:3002";
+const INGESTION_URL =
+  process.env.NEXT_PUBLIC_INGESTION_URL ?? "http://localhost:3003";
 
 async function getInstruments() {
   try {
@@ -35,6 +37,7 @@ export default async function HomePage() {
         instruments={instruments}
         apiUrl={API_URL}
         wsUrl={WS_URL}
+        ingestionUrl={INGESTION_URL}
       />
     </main>
   );

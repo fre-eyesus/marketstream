@@ -62,6 +62,7 @@ type Props = {
   instruments: Instrument[];
   apiUrl: string;
   wsUrl: string;
+  ingestionUrl: string;
 };
 
 const TOKEN_KEY = "marketstream.authToken";
@@ -101,7 +102,12 @@ function formatApiError(
   };
 }
 
-export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
+export function MarketDashboard({
+  instruments,
+  apiUrl,
+  wsUrl,
+  ingestionUrl,
+}: Props) {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [expiresIn, setExpiresIn] = useState<number | null>(null);
@@ -135,6 +141,13 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   >(null);
   const [tokenCopied, setTokenCopied] = useState(false);
   const [wsPeers, setWsPeers] = useState<number | null>(null);
+  const [ingestRejects, setIngestRejects] = useState<Record<
+    string,
+    number
+  > | null>(null);
+  const [ingestApiKeyGate, setIngestApiKeyGate] = useState<boolean | null>(
+    null
+  );
 
   function rememberRequestId(requestId: string | null) {
     if (requestId) setLastRequestId(requestId);
@@ -172,6 +185,43 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       window.clearInterval(timer);
     };
   }, [wsUrl]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function pollIngestHealth() {
+      try {
+        const res = await fetch(`${ingestionUrl}/health`);
+        const body = (await res.json().catch(() => ({}))) as {
+          rejectsByReason?: Record<string, number>;
+          apiKeyGate?: boolean;
+        };
+        if (cancelled) return;
+        if (
+          body.rejectsByReason &&
+          typeof body.rejectsByReason === "object" &&
+          !Array.isArray(body.rejectsByReason)
+        ) {
+          setIngestRejects(body.rejectsByReason);
+        } else {
+          setIngestRejects({});
+        }
+        setIngestApiKeyGate(
+          typeof body.apiKeyGate === "boolean" ? body.apiKeyGate : null
+        );
+      } catch {
+        if (!cancelled) {
+          setIngestRejects(null);
+          setIngestApiKeyGate(null);
+        }
+      }
+    }
+    void pollIngestHealth();
+    const timer = window.setInterval(() => void pollIngestHealth(), 15_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [ingestionUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -632,6 +682,18 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
     return list;
   }, [instruments]);
 
+  const ingestRejectRows = useMemo(() => {
+    if (!ingestRejects) return [];
+    return Object.entries(ingestRejects)
+      .filter(([, n]) => typeof n === "number" && n > 0)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [ingestRejects]);
+
+  const ingestRejectTotal = useMemo(
+    () => ingestRejectRows.reduce((sum, [, n]) => sum + n, 0),
+    [ingestRejectRows]
+  );
+
   async function copyToken() {
     if (!token) return;
     try {
@@ -792,6 +854,33 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
             )}
           {platformReady === "degraded" && (
             <span className="meta"> · {platformHint}</span>
+          )}
+        </div>
+        <div
+          className="status"
+          title="Lifetime-process ingest reject counters from GET /health (resets on restart)"
+        >
+          <span
+            className={`dot ${
+              ingestRejects !== null && ingestRejectTotal === 0 ? "live" : ""
+            }`}
+          />
+          {ingestRejects === null
+            ? "Ingest rejects unavailable"
+            : ingestRejectTotal === 0
+              ? "Ingest rejects: none"
+              : `Ingest rejects: ${ingestRejectTotal}`}
+          {ingestApiKeyGate === true && (
+            <span className="meta"> · API key gate on</span>
+          )}
+          {ingestRejectRows.length > 0 && (
+            <span className="meta">
+              {" "}
+              ·{" "}
+              {ingestRejectRows
+                .map(([reason, n]) => `${reason} ${n}`)
+                .join(", ")}
+            </span>
           )}
         </div>
       </div>

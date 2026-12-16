@@ -84,6 +84,7 @@ async function main(): Promise<void> {
     }
 
     if (req.method === "GET" && url.pathname === "/health") {
+      const rejectsByReason = ticksRejected.totalsBy("reason");
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
         JSON.stringify({
@@ -91,6 +92,7 @@ async function main(): Promise<void> {
           service: "ingestion",
           apiKeyGate: Boolean(apiKeyExpected.trim()),
           ipAllowlistSize: ipAllowlist ? ipAllowlist.size : 0,
+          rejectsByReason,
         })
       );
       return;

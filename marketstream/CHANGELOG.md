@@ -14,7 +14,9 @@
 - `/auth/me` returns `{ user, expiresIn, activeSessions }`; dashboard shows session countdown + device count
 - Seeded demo / trader / observer accounts
 - Dashboard: live WS ticks/bars, tick history, platform ready status, WS peer count
+- Dashboard: ingest reject reason breakdown from ingestion `/health` (`rejectsByReason`)
 - Dashboard: cold-start grace countdown; copy bearer token; degraded status shows failing deps
+- Ingestion `/health` exposes `rejectsByReason` counters (process-lifetime)
 - WebSocket protocol + app-level heartbeat (`WEBSOCKET_PING_INTERVAL_MS`, `action:ping`)
 - API: `/ready`, `/platform/ready`, `/meta` (auth TTL + CORS), `/ticks/:symbol`, `GET /alerts/:id`
 - OpenAPI stub documents CORS expose headers, WS ping protocol, and ingestion `/ticks` gates
