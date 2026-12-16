@@ -6,6 +6,7 @@ export function shouldTrigger(
   previous: number | undefined
 ): boolean {
   // Edge-triggered: fire only when entering the condition from outside it.
+  if (!rule.active) return false;
   if (previous === undefined) return false;
   switch (rule.condition) {
     case "above":

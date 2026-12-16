@@ -32,3 +32,15 @@ test("crosses fires in either direction", () => {
   assert.equal(shouldTrigger(rule("crosses"), 99, 101), true);
   assert.equal(shouldTrigger(rule("crosses"), 101, 102), false);
 });
+
+test("staying at/through the threshold does not re-fire", () => {
+  assert.equal(shouldTrigger(rule("above"), 100, 100), false);
+  assert.equal(shouldTrigger(rule("below"), 100, 100), false);
+  assert.equal(shouldTrigger(rule("above"), 100, 99), true);
+  assert.equal(shouldTrigger(rule("below"), 100, 101), true);
+});
+
+test("inactive rules never fire", () => {
+  const inactive = { ...rule("above"), active: false };
+  assert.equal(shouldTrigger(inactive, 101, 99), false);
+});
