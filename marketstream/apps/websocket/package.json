@@ -15,7 +15,7 @@
     "@marketstream/metrics": "workspace:*",
     "@marketstream/redis": "workspace:*",
     "@marketstream/shared": "workspace:*",
-    "ws": "^8.19.0"
+    "ws": "^8.23.2"
   },
 
   "devDependencies": {

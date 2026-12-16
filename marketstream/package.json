@@ -56,8 +56,8 @@
   "devDependencies": {
     "@types/node": "^22.19.1",
     "eslint": "^9.39.1",
-    "prettier": "^3.9.6",
-    "tsx": "^4.23.12",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   }
 }
