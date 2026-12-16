@@ -9,6 +9,7 @@ import type { AppConfig } from "@marketstream/config";
 import {
   createPool,
   deactivateAlertRule,
+  getAlertRuleById,
   getRecentBars,
   getRecentTicks,
   getUserByEmail,
@@ -281,7 +282,11 @@ export function createApp(config: AppConfig): {
         return;
       }
 
-      if (req.method === "DELETE" && url.pathname.startsWith("/alerts/")) {
+      if (
+        (req.method === "GET" || req.method === "DELETE") &&
+        url.pathname.startsWith("/alerts/") &&
+        !url.pathname.startsWith("/alerts/triggers")
+      ) {
         const user = await requireUser(req, res, redis, tokenTtl);
         if (!user) return;
         const alertId = decodeURIComponent(url.pathname.slice("/alerts/".length));
@@ -289,6 +294,17 @@ export function createApp(config: AppConfig): {
           sendJson(res, 400, { error: "Invalid alert id" });
           return;
         }
+
+        if (req.method === "GET") {
+          const rule = await getAlertRuleById(db, alertId);
+          if (!rule || rule.userId !== user.id) {
+            sendJson(res, 404, { error: "Alert not found" });
+            return;
+          }
+          sendJson(res, 200, rule);
+          return;
+        }
+
         const updated = await deactivateAlertRule(db, alertId, user.id);
         if (!updated) {
           sendJson(res, 404, { error: "Alert not found" });
