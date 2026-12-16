@@ -14,6 +14,7 @@ type Tick = {
   price: number;
   volume: number;
   ts: string;
+  source?: string;
 };
 
 type Bar = {
@@ -73,6 +74,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [ticks, setTicks] = useState<Record<string, Tick>>({});
   const [selected, setSelected] = useState(instruments[0]?.symbol ?? "AAPL");
   const [bars, setBars] = useState<Bar[]>([]);
+  const [recentTicks, setRecentTicks] = useState<Tick[]>([]);
   const [rules, setRules] = useState<AlertRule[]>([]);
   const [liveAlerts, setLiveAlerts] = useState<AlertEvent[]>([]);
   const [condition, setCondition] = useState<AlertRule["condition"]>("above");
@@ -189,23 +191,29 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    async function loadBars() {
+    async function loadHistory() {
       try {
-        const res = await fetch(
-          `${apiUrl}/bars/${selected}?interval=1s&limit=20`
-        );
-        if (!res.ok) return;
-        const data = (await res.json()) as Bar[];
-        if (!cancelled) setBars(data);
+        const [barsRes, ticksRes] = await Promise.all([
+          fetch(`${apiUrl}/bars/${selected}?interval=1s&limit=20`),
+          fetch(`${apiUrl}/ticks/${selected}?limit=20`),
+        ]);
+        if (barsRes.ok) {
+          const data = (await barsRes.json()) as Bar[];
+          if (!cancelled) setBars(data);
+        }
+        if (ticksRes.ok) {
+          const data = (await ticksRes.json()) as Tick[];
+          if (!cancelled) setRecentTicks(data);
+        }
       } catch {
-        // ignore while api/bootstrap is warming up
+        // ignore transient API errors
       }
     }
-    void loadBars();
-    const id = setInterval(() => void loadBars(), 2000);
+    void loadHistory();
+    const timer = window.setInterval(() => void loadHistory(), 5_000);
     return () => {
       cancelled = true;
-      clearInterval(id);
+      window.clearInterval(timer);
     };
   }, [apiUrl, selected]);
 
@@ -451,6 +459,35 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
             {bars.length === 0 && (
               <tr>
                 <td colSpan={6}>Waiting for bars…</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="panel">
+        <h2>Recent ticks · {selected}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Price</th>
+              <th>Vol</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recentTicks.map((tick) => (
+              <tr key={`${tick.symbol}-${tick.ts}-${tick.price}-${tick.volume}`}>
+                <td>{new Date(tick.ts).toLocaleTimeString()}</td>
+                <td>{tick.price.toFixed(2)}</td>
+                <td>{tick.volume.toFixed(0)}</td>
+                <td>{tick.source ?? "—"}</td>
+              </tr>
+            ))}
+            {recentTicks.length === 0 && (
+              <tr>
+                <td colSpan={4}>Waiting for ticks…</td>
               </tr>
             )}
           </tbody>
