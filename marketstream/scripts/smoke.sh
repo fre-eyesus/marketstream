@@ -15,6 +15,8 @@ echo "cold-start remaining present"
 echo "$META" | grep -q '"rejectSpikeSilenceCmd"'
 echo "$META" | grep -q 'am:silence create'
 echo "rejectSpikeSilenceCmd present"
+echo "$META" | grep -qE '"authMaxSessionsPerUser":[0-9]+'
+echo "authMaxSessionsPerUser present"
 echo "$META" | grep -q 'X-Request-Id'
 # Optional Prometheus enrichment (Compose sets PROMETHEUS_URL).
 if echo "$META" | grep -q '"prometheusUrlConfigured":true'; then
@@ -62,6 +64,7 @@ echo "== openapi stub =="
 curl -sf "$API_URL/openapi.yaml" | tee /dev/stderr | grep -q 'Access-Control-Expose-Headers'
 
 echo "== login =="
+MAX_SESSIONS=$(python3 -c 'import sys,json; print(json.load(sys.stdin).get("authMaxSessionsPerUser", 8))' <<<"$META")
 LOGIN=$(curl -sf -X POST "$API_URL/auth/login" \
   -H 'content-type: application/json' \
   -d '{"email":"demo@marketstream.local"}')
@@ -71,11 +74,17 @@ ACTIVE=$(python3 -c 'import sys,json; print(json.load(sys.stdin).get("activeSess
 test -n "$TOKEN"
 test "$EXPIRES" -gt 0
 test "$ACTIVE" -ge 1
+test "$ACTIVE" -le "$MAX_SESSIONS"
 
 echo "== auth/me =="
 ME=$(curl -sf "$API_URL/auth/me" -H "Authorization: Bearer $TOKEN")
 echo "$ME" | tee /dev/stderr | grep -q '"expiresIn"'
 echo "$ME" | grep -qE '"activeSessions":[0-9]+'
+
+echo "== auth logout (hygiene) =="
+# Drop the smoke token so repeated runs do not pile demo sessions until the cap.
+curl -sf -X POST "$API_URL/auth/logout" -H "Authorization: Bearer $TOKEN" \
+  | tee /dev/stderr | grep -q '"ok":true'
 
 echo "== instruments =="
 curl -sf "$API_URL/instruments" | tee /dev/stderr | grep -q 'symbol'
