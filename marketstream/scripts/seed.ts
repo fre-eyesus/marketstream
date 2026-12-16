@@ -58,6 +58,22 @@ const INSTRUMENTS: Instrument[] = [
     tickSize: 0.01,
     active: true,
   },
+  {
+    symbol: "NVDA",
+    name: "NVIDIA Corporation",
+    exchange: "NASDAQ",
+    currency: "USD",
+    tickSize: 0.01,
+    active: true,
+  },
+  {
+    symbol: "META",
+    name: "Meta Platforms Inc.",
+    exchange: "NASDAQ",
+    currency: "USD",
+    tickSize: 0.01,
+    active: true,
+  },
 ];
 
 async function main(): Promise<void> {
