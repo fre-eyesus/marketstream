@@ -53,3 +53,42 @@ pnpm apps:up
 pnpm apps:down
 # or host processes: SIGTERM the `pnpm dev:services` tree
 ```
+
+## Alert runbook
+
+Prometheus rules live in `infrastructure/prometheus/alerts.yml`. Each alert annotation
+`runbook_url` points at the anchors below.
+
+### MarketStreamServiceDown
+
+`up == 0` for 2m. Confirm the scrape job target in `infrastructure/prometheus/prometheus.yml`,
+then `docker compose ps` / `pnpm apps:logs` for the named service. Host-process mode scrapes
+`host.docker.internal:910x`.
+
+### MarketStreamIngestionRejectSpike
+
+Reject rate `> 5/s` for 5m. Inspect ingestion logs for schema failures; if load tests hit
+429s, raise `INGESTION_RATE_LIMIT_PER_SEC` or slow the simulator (`SIM_INTERVAL_MS`).
+
+### MarketStreamTickDuplicates
+
+Elevated `marketstream_processor_tick_duplicates_total` for 10m. Usually Kafka redelivery
+while claims work as designed — check processor lag, Postgres health, and that claim tables
+exist (`pnpm migrate`). Sustained spikes with rising bar volume need a durability review.
+
+### MarketStreamWebsocketDisconnectSpike
+
+Disconnect rate `> 1/s` for 5m. Check reverse-proxy idle timeouts, client network flaps, and
+`WEBSOCKET_PING_INTERVAL_MS` (protocol ping). Dashboard also sends app-level `action:ping`.
+
+### MarketStreamPlatformNotReady
+
+`marketstream_platform_ready == 0` for 5m. During `PLATFORM_READY_COLD_START_GRACE_SEC`
+(default 120s) the API does **not** publish `0` / failure counters, so this alert should not
+fire on a clean bring-up. After grace: `curl -s localhost:3001/platform/ready` and fix any
+dependency with `ok: false`. Empty `PLATFORM_READY_URLS` always fails.
+
+### MarketStreamPlatformReadyFailureSpike
+
+Failure counter rate `> 0.2/s` for 5m. Same triage as platform-not-ready; look for flapping
+deps (Redis/Kafka/Postgres) rather than a single cold-start miss.

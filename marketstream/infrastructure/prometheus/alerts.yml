@@ -8,6 +8,8 @@ groups:
           severity: critical
         annotations:
           summary: "MarketStream target {{ $labels.job }} is down"
+          description: "Prometheus scrape target is unreachable. Check compose health and service logs."
+          runbook_url: "docs/ops-runbook.md#marketstreamservicedown"
 
       - alert: MarketStreamIngestionRejectSpike
         expr: rate(marketstream_ingestion_ticks_rejected_total[5m]) > 5
@@ -16,6 +18,8 @@ groups:
           severity: warning
         annotations:
           summary: "Ingestion is rejecting ticks at {{ $value }}/s"
+          description: "Elevated reject rate usually means malformed payloads or rate limiting."
+          runbook_url: "docs/ops-runbook.md#marketstreamingestionrejectspike"
 
       - alert: MarketStreamTickDuplicates
         expr: rate(marketstream_processor_tick_duplicates_total[5m]) > 2
@@ -24,6 +28,8 @@ groups:
           severity: warning
         annotations:
           summary: "Processor is seeing elevated tick redeliveries"
+          description: "Claim tables should absorb Kafka redelivery; investigate consumer lag and DB health."
+          runbook_url: "docs/ops-runbook.md#marketstreamtickduplicates"
 
       - alert: MarketStreamWebsocketDisconnectSpike
         expr: sum(rate(marketstream_websocket_disconnects_total[5m])) > 1
@@ -32,6 +38,8 @@ groups:
           severity: warning
         annotations:
           summary: "WebSocket clients disconnecting at {{ $value }}/s"
+          description: "Spike in disconnects; check proxy idle timeouts and WEBSOCKET_PING_INTERVAL_MS."
+          runbook_url: "docs/ops-runbook.md#marketstreamwebsocketdisconnectspike"
 
       - alert: MarketStreamPlatformNotReady
         expr: marketstream_platform_ready == 0
@@ -50,3 +58,5 @@ groups:
           severity: warning
         annotations:
           summary: "Platform-ready checks failing at {{ $value }}/s"
+          description: "Repeated /platform/ready failures after cold-start grace; inspect dependency /ready probes."
+          runbook_url: "docs/ops-runbook.md#marketstreamplatformreadyfailurespike"
