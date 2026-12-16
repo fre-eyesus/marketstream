@@ -259,7 +259,7 @@ test(
         onLateTick: () => {
           lateApplied += 1;
         },
-        onLateTickDuplicate: () => {
+        onTickDuplicate: () => {
           lateDuplicates += 1;
         },
       });
@@ -314,6 +314,87 @@ test(
       if (lastBar.startTs === "2026-12-16T11:00:00.000Z") {
         assert.equal(lastBar.volume, 17);
       }
+    } finally {
+      await clearOpenBar(redis, symbol, DEFAULT_BAR_INTERVAL).catch(() => undefined);
+      await db
+        .query(`DELETE FROM bar_tick_applies WHERE symbol = $1`, [symbol])
+        .catch(() => undefined);
+      await db.query(`DELETE FROM bars WHERE symbol = $1`, [symbol]).catch(() => undefined);
+      await db.query(`DELETE FROM ticks WHERE symbol = $1`, [symbol]).catch(() => undefined);
+      await db
+        .query(`DELETE FROM instruments WHERE symbol = $1`, [symbol])
+        .catch(() => undefined);
+      if (producer) await producer.disconnect().catch(() => undefined);
+      redis.disconnect();
+      await db.end();
+    }
+  }
+);
+
+test(
+  "integration: open-bucket redelivery does not double volume",
+  { skip: !runLive },
+  async () => {
+    const config = loadConfig();
+    const symbol = `OB${randomUUID().slice(0, 8).toUpperCase()}`;
+    const db = createPool(config.DATABASE_URL);
+    const redis = createRedisClient(config.REDIS_URL);
+
+    let producer: Awaited<ReturnType<typeof createProducer>> | undefined;
+    let duplicates = 0;
+
+    try {
+      await runMigrations(db);
+      await ensureTopics(config.kafkaBrokers);
+      await upsertInstrument(db, {
+        symbol,
+        name: "Open Bucket Test",
+        exchange: "TEST",
+        currency: "USD",
+        tickSize: 0.01,
+        active: true,
+      });
+
+      const kafka = createKafkaClient({
+        brokers: config.kafkaBrokers,
+        clientId: `marketstream-it-open-${symbol}`,
+      });
+      producer = await createProducer(kafka);
+
+      const pipeline = createProcessorPipeline({
+        db,
+        redis,
+        producer,
+        onTickDuplicate: () => {
+          duplicates += 1;
+        },
+      });
+
+      const tick: Tick = {
+        type: "tick",
+        symbol,
+        price: 50,
+        volume: 4,
+        ts: "2026-12-16T12:00:00.300Z",
+        source: "integration",
+      };
+
+      await pipeline.processTick(tick);
+      await pipeline.processTick(tick);
+
+      const open = pipeline.openBars.get(openBarKey(symbol));
+      assert.ok(open);
+      assert.equal(open.volume, 4);
+      assert.equal(duplicates, 1);
+
+      await pipeline.flushAll();
+      const bar = await waitFor("flushed open bar", async () => {
+        const rows = await getRecentBars(db, symbol, DEFAULT_BAR_INTERVAL, 5);
+        return rows.find(
+          (row) => row.startTs === "2026-12-16T12:00:00.000Z"
+        );
+      });
+      assert.equal(bar.volume, 4);
     } finally {
       await clearOpenBar(redis, symbol, DEFAULT_BAR_INTERVAL).catch(() => undefined);
       await db
