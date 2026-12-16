@@ -86,6 +86,14 @@ CREATE TABLE IF NOT EXISTS bar_tick_applies (
 
 CREATE INDEX IF NOT EXISTS idx_bar_tick_applies_bar
   ON bar_tick_applies (symbol, interval, bar_start_ts);
+
+-- Idempotent tick row inserts under Kafka redelivery.
+CREATE TABLE IF NOT EXISTS tick_ingest_applies (
+  tick_key TEXT PRIMARY KEY,
+  symbol TEXT NOT NULL,
+  ts TIMESTAMPTZ NOT NULL,
+  ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 export async function runMigrations(pool: DbPool): Promise<void> {

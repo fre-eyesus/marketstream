@@ -14,4 +14,4 @@ Use at-least-once processing with idempotent bar upserts on `(symbol, interval, 
 
 ## Consequences
 
-Duplicate rows may still land in the ticks table; bar volume is protected by `bar_tick_applies` claims for open and late paths; alert triggers dedupe on `(alert_id, ts)`.
+Tick rows and bar volume are protected by `tick_ingest_applies` / `bar_tick_applies` claims; alert triggers dedupe on `(alert_id, ts)`.
