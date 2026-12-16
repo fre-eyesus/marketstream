@@ -17,7 +17,7 @@ jobs:
         working-directory: marketstream
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11.24.0
           package_json_file: marketstream/package.json
@@ -39,7 +39,7 @@ jobs:
         working-directory: marketstream
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11.24.0
           package_json_file: marketstream/package.json
