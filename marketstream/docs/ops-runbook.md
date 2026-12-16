@@ -7,7 +7,7 @@ Reference deploy for demos and local staging. Not multi-region HA.
 ```bash
 cd marketstream
 pnpm apps:up          # infra + bootstrap + apps + web + simulator
-curl -sf localhost:3001/platform/ready
+pnpm wait:ready       # poll /platform/ready until ok
 pnpm smoke
 ```
 
