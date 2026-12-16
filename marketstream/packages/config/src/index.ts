@@ -37,6 +37,8 @@ const EnvSchema = z.object({
   OPEN_BAR_TTL_SEC: z.coerce.number().int().nonnegative().default(86_400),
   /** Redis TTL for alert last-price edge state (seconds). 0 disables expiry. */
   ALERT_LAST_PRICE_TTL_SEC: z.coerce.number().int().nonnegative().default(86_400),
+  /** Redis TTL for last-tick cache keys (seconds). 0 disables expiry. */
+  LAST_TICK_TTL_SEC: z.coerce.number().int().nonnegative().default(86_400),
   /** Max API mutating requests per client IP per second (0 disables). */
   API_RATE_LIMIT_PER_SEC: z.coerce.number().int().nonnegative().default(50),
 });

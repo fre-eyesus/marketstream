@@ -9,6 +9,7 @@ x-app-environment: &app-environment
   BAR_IDLE_GRACE_MS: "250"
   OPEN_BAR_TTL_SEC: "86400"
   ALERT_LAST_PRICE_TTL_SEC: "86400"
+  LAST_TICK_TTL_SEC: "86400"
   MARKETSTREAM_SKIP_DOTENV: "1"
 
 x-app-resources: &app-resources

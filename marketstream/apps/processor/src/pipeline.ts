@@ -180,7 +180,14 @@ export function createProcessorPipeline(
     },
     async processTick(tick: Tick) {
       await insertTick(db, tick);
-      await redis.set(RedisKeys.lastTick(tick.symbol), JSON.stringify(tick));
+      const lastTickTtlSec = Number(process.env.LAST_TICK_TTL_SEC ?? 86_400);
+      const lastTickKey = RedisKeys.lastTick(tick.symbol);
+      const lastTickPayload = JSON.stringify(tick);
+      if (lastTickTtlSec > 0) {
+        await redis.set(lastTickKey, lastTickPayload, "EX", lastTickTtlSec);
+      } else {
+        await redis.set(lastTickKey, lastTickPayload);
+      }
       await publishJson(redis, RedisChannels.ticks, tick);
 
       const tsMs = Date.parse(tick.ts);
