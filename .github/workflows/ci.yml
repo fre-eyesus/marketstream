@@ -50,11 +50,18 @@ jobs:
         run: docker compose up -d
       - name: Wait for infra
         run: |
-          for i in $(seq 1 60); do
-            docker compose ps | grep -q healthy && break
+          for i in $(seq 1 90); do
+            pg=$(docker inspect -f '{{.State.Health.Status}}' marketstream-postgres 2>/dev/null || echo starting)
+            rd=$(docker inspect -f '{{.State.Health.Status}}' marketstream-redis 2>/dev/null || echo starting)
+            rp=$(docker inspect -f '{{.State.Health.Status}}' marketstream-redpanda 2>/dev/null || echo starting)
+            echo "attempt $i postgres=$pg redis=$rd redpanda=$rp"
+            if [ "$pg" = healthy ] && [ "$rd" = healthy ] && [ "$rp" = healthy ]; then
+              exit 0
+            fi
             sleep 2
           done
           docker compose ps
+          exit 1
       - name: Bootstrap
         run: pnpm bootstrap
       - name: Integration tests
