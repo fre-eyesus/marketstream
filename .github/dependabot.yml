@@ -5,9 +5,23 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      marketstream-minor:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: github-actions
     directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  # Compose image tags under marketstream/docker-compose.yml (prom/grafana/etc.).
+  - package-ecosystem: docker
+    directory: /marketstream
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

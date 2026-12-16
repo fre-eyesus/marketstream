@@ -28,6 +28,7 @@
 - `pnpm obs:recreate` force-recreates Prometheus/Alertmanager/Grafana/blackbox (config mounts only)
 - `pnpm smoke:ingest-gate` static + optional live checks for `INGESTION_API_KEY` (never prints secrets)
 - Compose overlay example for out-of-repo Prometheus `remote_write` mounts
+- Dependabot docker ecosystem for Compose images; CI `smoke-config` runs `smoke:apps`
 - Compose `--profile apps` with bootstrap, resource limits, and service images
 - GHCR publish workflow; CI integration job on master
 - Ingestion/API CORS, body size caps, per-IP rate limits

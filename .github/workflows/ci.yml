@@ -31,6 +31,19 @@ jobs:
       - run: pnpm -r --if-present run typecheck
       - run: pnpm test
 
+  smoke-config:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: marketstream
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose + static smoke-apps (no live services required)
+        run: |
+          # Config-only path: compose profile, runbook anchors, templates, helpers.
+          # Live API checks are skipped when nothing is listening (no pnpm needed).
+          bash scripts/smoke-apps.sh
+
   integration:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
