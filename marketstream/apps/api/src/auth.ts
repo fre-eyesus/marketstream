@@ -56,6 +56,15 @@ export async function loadSession(
   }
 }
 
+/** Sliding session expiry while the client remains active. */
+export async function touchSession(
+  redis: RedisClient,
+  token: string,
+  ttlSec: number
+): Promise<void> {
+  await redis.expire(RedisKeys.authSession(token), ttlSec);
+}
+
 export async function clearSession(
   redis: RedisClient,
   token: string
