@@ -15,7 +15,7 @@ with a sliding TTL refreshed on authenticated requests (`AUTH_TOKEN_TTL_SEC`).
 | GET | `/auth/me` | bearer | Current user |
 | POST | `/auth/logout` | bearer | Invalidate token |
 
-Seeded emails: `demo@marketstream.local`, `trader@marketstream.local`.
+Seeded emails: `demo@marketstream.local`, `trader@marketstream.local`, `observer@marketstream.local`.
 
 Send `Authorization: Bearer <token>` on owned routes.
 

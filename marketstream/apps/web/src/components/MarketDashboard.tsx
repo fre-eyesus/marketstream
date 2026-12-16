@@ -340,11 +340,13 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const rows = useMemo(() => {
     const list = instruments.length
       ? instruments
-      : ["AAPL", "MSFT", "GOOGL", "AMZN", "TSLA"].map((symbol) => ({
-          symbol,
-          name: symbol,
-          exchange: "NASDAQ",
-        }));
+      : ["AAPL", "MSFT", "GOOGL", "AMZN", "TSLA", "NVDA", "META"].map(
+          (symbol) => ({
+            symbol,
+            name: symbol,
+            exchange: "NASDAQ",
+          })
+        );
     return list;
   }, [instruments]);
 
@@ -375,8 +377,8 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
               Log in
             </button>
             <p className="meta">
-              Auth-lite: try demo@marketstream.local or
-              trader@marketstream.local
+              Auth-lite: try demo@marketstream.local,
+              trader@marketstream.local, or observer@marketstream.local
             </p>
           </div>
         )}
