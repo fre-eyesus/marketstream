@@ -116,6 +116,8 @@ export function createApp(config: AppConfig): {
       randomUUID();
     res.setHeader("X-Request-Id", requestId);
     res.on("finish", () => {
+      const pathOnly = (req.url ?? "/").split("?")[0] ?? "/";
+      if (pathOnly === "/health" || pathOnly === "/ready") return;
       log.info("http", {
         requestId,
         method: req.method,
