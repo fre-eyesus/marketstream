@@ -270,10 +270,57 @@ if ! grep -A20 'alert: MarketStreamIngestionRejectSpike' "$ALERTS" | grep -q 'am
   echo "silence_cmd should reference pnpm am:silence create" >&2
   exit 1
 fi
-echo "reject-spike silence_cmd ok"
+SILENCE_CMD_FILE="$ROOT/apps/web/src/lib/silence-cmd.ts"
+SHARED_CONSTANTS="$ROOT/packages/shared/src/constants/index.ts"
+DASHBOARD="$ROOT/apps/web/src/components/MarketDashboard.tsx"
+if [[ ! -f "$SILENCE_CMD_FILE" ]]; then
+  echo "missing dashboard silence_cmd constant: $SILENCE_CMD_FILE" >&2
+  exit 1
+fi
+if [[ ! -f "$SHARED_CONSTANTS" ]]; then
+  echo "missing shared silence_cmd constant: $SHARED_CONSTANTS" >&2
+  exit 1
+fi
+alert_silence_cmd="$(
+  grep -A20 'alert: MarketStreamIngestionRejectSpike' "$ALERTS" \
+    | sed -n 's/.*silence_cmd: "\(.*\)"/\1/p' | head -1
+)"
+dash_silence_cmd="$(
+  grep -E 'pnpm am:silence create --alertname MarketStreamIngestionRejectSpike' "$SILENCE_CMD_FILE" \
+    | sed -n 's/.*"\(pnpm am:silence create[^"]*\)".*/\1/p' | head -1
+)"
+shared_silence_cmd="$(
+  grep -E 'pnpm am:silence create --alertname MarketStreamIngestionRejectSpike' "$SHARED_CONSTANTS" \
+    | sed -n 's/.*"\(pnpm am:silence create[^"]*\)".*/\1/p' | head -1
+)"
+if [[ -z "$alert_silence_cmd" || -z "$dash_silence_cmd" || -z "$shared_silence_cmd" ]]; then
+  echo "could not parse silence_cmd from alerts.yml / silence-cmd.ts / shared" >&2
+  exit 1
+fi
+if [[ "$alert_silence_cmd" != "$dash_silence_cmd" || "$alert_silence_cmd" != "$shared_silence_cmd" ]]; then
+  echo "silence_cmd mismatch across alerts.yml / web / shared" >&2
+  echo "  alerts: $alert_silence_cmd" >&2
+  echo "  web:    $dash_silence_cmd" >&2
+  echo "  shared: $shared_silence_cmd" >&2
+  exit 1
+fi
+if ! grep -q 'REJECT_SPIKE_SILENCE_CMD' "$DASHBOARD"; then
+  echo "MarketDashboard missing REJECT_SPIKE_SILENCE_CMD import/use" >&2
+  exit 1
+fi
+if ! grep -q 'Copy silence_cmd' "$DASHBOARD"; then
+  echo "MarketDashboard missing Copy silence_cmd control" >&2
+  exit 1
+fi
+if ! grep -q 'rejectSpikeSilenceCmd' "$ROOT/apps/api/src/app.ts"; then
+  echo "API /meta missing rejectSpikeSilenceCmd" >&2
+  exit 1
+fi
+echo "reject-spike silence_cmd ok (alert + dashboard + shared + /meta)"
 
 echo "== Alertmanager silence helper =="
 AM_SILENCE="$ROOT/scripts/am-silence.sh"
+DRILL_AM_SILENCE="$ROOT/scripts/drill-am-silence.sh"
 if [[ ! -x "$AM_SILENCE" ]]; then
   echo "am-silence helper missing or not executable: $AM_SILENCE" >&2
   exit 1
@@ -286,11 +333,19 @@ if ! grep -q 'am:silence' "$ROOT/package.json"; then
   echo "package.json missing am:silence script" >&2
   exit 1
 fi
+if [[ ! -x "$DRILL_AM_SILENCE" ]]; then
+  echo "drill-am-silence missing or not executable: $DRILL_AM_SILENCE" >&2
+  exit 1
+fi
+if ! grep -q 'drill:am-silence' "$ROOT/package.json"; then
+  echo "package.json missing drill:am-silence script" >&2
+  exit 1
+fi
 if ! grep -q 'Drill silences' "$RUNBOOK"; then
   echo "ops-runbook missing Drill silences section" >&2
   exit 1
 fi
-echo "am-silence helper + runbook ok"
+echo "am-silence helper + drill + runbook ok"
 
 echo "== obs:recreate script =="
 if ! grep -q '"obs:recreate"' "$ROOT/package.json"; then
@@ -345,6 +400,10 @@ fi
 NIGHTLY_WF="$(cd "$ROOT/.." && pwd)/.github/workflows/nightly-ops.yml"
 if [[ ! -f "$NIGHTLY_WF" ]] || ! grep -q 'DRILL_SKIP_SIMULATOR=1' "$NIGHTLY_WF"; then
   echo "missing nightly-ops workflow with DRILL_SKIP_SIMULATOR=1 drill" >&2
+  exit 1
+fi
+if ! grep -q 'am-silence-drill' "$NIGHTLY_WF" || ! grep -q 'drill-am-silence.sh' "$NIGHTLY_WF"; then
+  echo "nightly-ops missing am-silence-drill job" >&2
   exit 1
 fi
 echo "ingest gate drill helper ok"
