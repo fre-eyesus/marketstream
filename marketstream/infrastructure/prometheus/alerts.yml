@@ -1,0 +1,26 @@
+groups:
+  - name: marketstream
+    rules:
+      - alert: MarketStreamServiceDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MarketStream target {{ $labels.job }} is down"
+
+      - alert: MarketStreamIngestionRejectSpike
+        expr: rate(marketstream_ingestion_ticks_rejected_total[5m]) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Ingestion is rejecting ticks at {{ $value }}/s"
+
+      - alert: MarketStreamTickDuplicates
+        expr: rate(marketstream_processor_tick_duplicates_total[5m]) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Processor is seeing elevated tick redeliveries"
