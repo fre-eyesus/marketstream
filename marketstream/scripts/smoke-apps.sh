@@ -39,6 +39,22 @@ if (( missing != 0 )); then
 fi
 echo "compose services ok (${#SERVICES[@]})"
 
+echo "== compose :local image pins =="
+# apps:up:nobuild relies on stable image names; project_* tags rebuild by accident.
+cfg_images="$(docker compose --profile apps config | awk '/^  [a-z0-9-]+:$/{svc=$1; sub(/:$/,"",svc)} /image:/{print svc, $2}')"
+for svc in api ingestion processor websocket alert-worker web bootstrap simulator; do
+  line="$(printf '%s\n' "$cfg_images" | awk -v s="$svc" '$1==s {print; exit}')"
+  if [[ -z "$line" ]]; then
+    echo "missing image for compose service: $svc" >&2
+    exit 1
+  fi
+  if ! printf '%s\n' "$line" | grep -qE ':local$'; then
+    echo "expected $svc image …:local, got: $line" >&2
+    exit 1
+  fi
+  echo "image pin ok: $line"
+done
+
 echo "== alert runbook anchors =="
 ALERTS="$ROOT/infrastructure/prometheus/alerts.yml"
 RUNBOOK="$ROOT/docs/ops-runbook.md"

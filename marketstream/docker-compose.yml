@@ -116,6 +116,7 @@ services:
 
   bootstrap:
     profiles: ["apps"]
+    image: marketstream-tools:local
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.tools
@@ -132,6 +133,7 @@ services:
 
   api:
     profiles: ["apps"]
+    image: marketstream-api:local
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -161,6 +163,7 @@ services:
 
   ingestion:
     profiles: ["apps"]
+    image: marketstream-ingestion:local
     build:
       context: .
       dockerfile: apps/ingestion/Dockerfile
@@ -185,6 +188,7 @@ services:
 
   processor:
     profiles: ["apps"]
+    image: marketstream-processor:local
     build:
       context: .
       dockerfile: apps/processor/Dockerfile
@@ -211,6 +215,7 @@ services:
 
   websocket:
     profiles: ["apps"]
+    image: marketstream-websocket:local
     build:
       context: .
       dockerfile: apps/websocket/Dockerfile
@@ -236,6 +241,7 @@ services:
 
   alert-worker:
     profiles: ["apps"]
+    image: marketstream-alert-worker:local
     build:
       context: .
       dockerfile: apps/alert-worker/Dockerfile
@@ -262,6 +268,7 @@ services:
 
   web:
     profiles: ["apps"]
+    image: marketstream-web:local
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -280,6 +287,7 @@ services:
 
   simulator:
     profiles: ["apps"]
+    image: marketstream-tools:local
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.tools

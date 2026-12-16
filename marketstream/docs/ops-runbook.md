@@ -9,6 +9,7 @@ cd marketstream
 pnpm apps:up          # infra + bootstrap + apps + web + simulator (builds if needed)
 # When images already exist locally, skip rebuild:
 pnpm apps:up:nobuild  # or: docker compose --profile apps up -d --no-build
+# App services pin image: marketstream-*:local so --no-build never invents a rebuild tag.
 pnpm wait:ready       # poll /platform/ready until ok
 pnpm smoke
 pnpm smoke:apps       # compose profile + runbook anchors + Prometheus rules/AM (+ live if API up)
