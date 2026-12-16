@@ -43,6 +43,7 @@
 - Optional Prometheus `remote_write` overlay via entrypoint + `PROMETHEUS_REMOTE_WRITE_FILE` (secrets out of git)
 - `pnpm apps:up:nobuild` + pinned `image: marketstream-*:local`; `pnpm apps:tag:local` retags older builds
 - `pnpm apps:rebuild:ui` rebuilds/recreates only api+web (cold-start countdown + dashboard)
+- `pnpm apps:rebuild:ingestion` / `pipeline` / `simulator` for scoped image rebuilds
 - Prometheus alerts for WS disconnect spikes, platform-ready failures, and blackbox probe down
 - Alert annotations include `runbook_url` → `docs/ops-runbook.md` sections
 - `PLATFORM_READY_COLD_START_GRACE_SEC` suppresses not-ready metrics; `MarketStreamPlatformNotReady` pending `5m`

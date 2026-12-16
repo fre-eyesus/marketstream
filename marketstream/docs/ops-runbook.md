@@ -27,7 +27,10 @@ code; the dashboard countdown needs a matching **web** image. Full
 scoped rebuild when only these fields are missing:
 
 ```bash
-pnpm apps:rebuild:ui   # build + recreate api + web only
+pnpm apps:rebuild:ui         # build + recreate api + web only
+pnpm apps:rebuild:ingestion  # ingestion only
+pnpm apps:rebuild:pipeline   # ingestion + processor + websocket + alert-worker
+pnpm apps:rebuild:simulator  # simulator only
 # equivalent:
 # docker compose --profile apps build api web
 # docker compose --profile apps up -d --no-build api web

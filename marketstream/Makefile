@@ -1,4 +1,4 @@
-.PHONY: install build infra-up infra-down apps-up apps-down apps-rebuild-ui bootstrap test integration smoke smoke-apps wait-ready reset-demo typecheck check
+.PHONY: install build infra-up infra-down apps-up apps-down apps-rebuild-ui apps-rebuild-ingestion apps-rebuild-pipeline apps-rebuild-simulator bootstrap test integration smoke smoke-apps wait-ready reset-demo typecheck check
 
 install:
 	pnpm install
@@ -20,6 +20,15 @@ apps-down:
 
 apps-rebuild-ui:
 	pnpm apps:rebuild:ui
+
+apps-rebuild-ingestion:
+	pnpm apps:rebuild:ingestion
+
+apps-rebuild-pipeline:
+	pnpm apps:rebuild:pipeline
+
+apps-rebuild-simulator:
+	pnpm apps:rebuild:simulator
 
 bootstrap:
 	pnpm bootstrap

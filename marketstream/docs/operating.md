@@ -24,8 +24,11 @@ Health:
 ## Docker apps profile
 
 ```bash
-pnpm apps:up          # builds images, bootstraps, starts services + simulator + web
-pnpm apps:rebuild:ui  # scoped api+web rebuild when only dashboard/meta fields are stale
+pnpm apps:up                 # builds images, bootstraps, starts services + simulator + web
+pnpm apps:rebuild:ui         # scoped api+web rebuild when only dashboard/meta fields are stale
+pnpm apps:rebuild:ingestion  # ingestion only (API key / rate-limit changes)
+pnpm apps:rebuild:pipeline   # ingestion+processor+websocket+alert-worker
+pnpm apps:rebuild:simulator  # simulator only
 pnpm apps:logs
 pnpm apps:down
 ```
