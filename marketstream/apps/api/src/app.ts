@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   createServer,
   type IncomingMessage,
@@ -7,8 +8,11 @@ import {
 import type { AppConfig } from "@marketstream/config";
 import {
   createPool,
+  deactivateAlertRule,
   getRecentBars,
+  insertAlertRule,
   listAlertRules,
+  listAlertTriggers,
   listInstruments,
   listUsers,
   type DbPool,
@@ -19,6 +23,13 @@ import {
   RedisKeys,
   type RedisClient,
 } from "@marketstream/redis";
+import {
+  CreateAlertInputSchema,
+  DEMO_USER_ID,
+  type AlertRule,
+} from "@marketstream/schemas";
+
+const ALLOWED_BAR_INTERVALS = new Set(["1s", "1m", "5m", "1h"]);
 
 function readUrl(req: IncomingMessage): URL {
   return new URL(req.url ?? "/", "http://localhost");
@@ -37,10 +48,19 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+    "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
   });
   res.end(JSON.stringify(body));
+}
+
+async function refreshAlertCache(
+  db: DbPool,
+  redis: RedisClient
+): Promise<AlertRule[]> {
+  const rules = await listAlertRules(db, { activeOnly: true });
+  await redis.set(RedisKeys.alertRules(), JSON.stringify(rules));
+  return rules;
 }
 
 export function createApp(config: AppConfig): {
@@ -85,15 +105,111 @@ export function createApp(config: AppConfig): {
       }
 
       if (req.method === "GET" && url.pathname === "/alerts") {
-        sendJson(res, 200, await listAlertRules(db));
+        const includeInactive = url.searchParams.get("all") === "1";
+        sendJson(
+          res,
+          200,
+          await listAlertRules(db, { activeOnly: !includeInactive })
+        );
+        return;
+      }
+
+      if (req.method === "GET" && url.pathname === "/alerts/triggers") {
+        const symbol = url.searchParams.get("symbol") ?? undefined;
+        const limitRaw = Number(url.searchParams.get("limit") ?? 50);
+        if (!Number.isFinite(limitRaw)) {
+          sendJson(res, 400, { error: "limit must be a number" });
+          return;
+        }
+        sendJson(
+          res,
+          200,
+          await listAlertTriggers(db, {
+            ...(symbol ? { symbol } : {}),
+            limit: limitRaw,
+          })
+        );
+        return;
+      }
+
+      if (req.method === "POST" && url.pathname === "/alerts") {
+        const body = await readJson(req);
+        const parsed = CreateAlertInputSchema.safeParse(body);
+        if (!parsed.success) {
+          sendJson(res, 400, {
+            error: "Invalid alert payload",
+            details: parsed.error.issues,
+          });
+          return;
+        }
+
+        const instruments = await listInstruments(db);
+        if (!instruments.some((item) => item.symbol === parsed.data.symbol)) {
+          sendJson(res, 400, { error: `Unknown symbol ${parsed.data.symbol}` });
+          return;
+        }
+
+        const rule: AlertRule = {
+          id: randomUUID(),
+          userId: parsed.data.userId ?? DEMO_USER_ID,
+          symbol: parsed.data.symbol,
+          condition: parsed.data.condition,
+          threshold: parsed.data.threshold,
+          active: true,
+          createdAt: new Date().toISOString(),
+        };
+
+        try {
+          await insertAlertRule(db, rule);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (message.includes("alert_rules_user_id_fkey")) {
+            sendJson(res, 400, { error: "Unknown userId" });
+            return;
+          }
+          throw error;
+        }
+
+        await refreshAlertCache(db, redis);
+        sendJson(res, 201, rule);
+        return;
+      }
+
+      if (req.method === "DELETE" && url.pathname.startsWith("/alerts/")) {
+        const alertId = decodeURIComponent(url.pathname.slice("/alerts/".length));
+        if (!alertId || alertId.includes("/")) {
+          sendJson(res, 400, { error: "Invalid alert id" });
+          return;
+        }
+        const updated = await deactivateAlertRule(db, alertId);
+        if (!updated) {
+          sendJson(res, 404, { error: "Alert not found" });
+          return;
+        }
+        await refreshAlertCache(db, redis);
+        sendJson(res, 200, updated);
         return;
       }
 
       if (req.method === "GET" && url.pathname.startsWith("/bars/")) {
         const symbol = decodeURIComponent(url.pathname.slice("/bars/".length));
+        if (!symbol) {
+          sendJson(res, 400, { error: "symbol required" });
+          return;
+        }
         const interval = url.searchParams.get("interval") ?? "1s";
-        const limit = Number(url.searchParams.get("limit") ?? 100);
-        const bars = await getRecentBars(db, symbol, interval, limit);
+        if (!ALLOWED_BAR_INTERVALS.has(interval)) {
+          sendJson(res, 400, {
+            error: `interval must be one of ${[...ALLOWED_BAR_INTERVALS].join(", ")}`,
+          });
+          return;
+        }
+        const limitRaw = Number(url.searchParams.get("limit") ?? 100);
+        if (!Number.isFinite(limitRaw) || limitRaw < 1) {
+          sendJson(res, 400, { error: "limit must be a positive number" });
+          return;
+        }
+        const bars = await getRecentBars(db, symbol, interval, limitRaw);
         sendJson(res, 200, bars);
         return;
       }
@@ -108,12 +224,6 @@ export function createApp(config: AppConfig): {
           return;
         }
         sendJson(res, 200, JSON.parse(raw));
-        return;
-      }
-
-      if (req.method === "POST" && url.pathname === "/echo") {
-        const body = await readJson(req);
-        sendJson(res, 200, body);
         return;
       }
 

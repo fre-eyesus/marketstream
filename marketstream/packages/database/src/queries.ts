@@ -106,6 +106,7 @@ export async function getRecentBars(
   interval: string,
   limit = 100
 ): Promise<Bar[]> {
+  const safeLimit = Math.min(Math.max(1, Math.floor(limit)), 500);
   const result = await db.query<{
     symbol: string;
     interval: string;
@@ -122,7 +123,7 @@ export async function getRecentBars(
      WHERE symbol = $1 AND interval = $2
      ORDER BY start_ts DESC
      LIMIT $3`,
-    [symbol, interval, limit]
+    [symbol, interval, safeLimit]
   );
 
   return result.rows.map((row) => ({
@@ -155,7 +156,31 @@ export async function listUsers(db: DbPool | DbClient): Promise<User[]> {
   }));
 }
 
-export async function listAlertRules(db: DbPool | DbClient): Promise<AlertRule[]> {
+function mapAlertRule(row: {
+  id: string;
+  user_id: string;
+  symbol: string;
+  condition: AlertRule["condition"];
+  threshold: string;
+  active: boolean;
+  created_at: Date;
+}): AlertRule {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    symbol: row.symbol,
+    condition: row.condition,
+    threshold: Number(row.threshold),
+    active: row.active,
+    createdAt: row.created_at.toISOString(),
+  };
+}
+
+export async function listAlertRules(
+  db: DbPool | DbClient,
+  options?: { activeOnly?: boolean }
+): Promise<AlertRule[]> {
+  const activeOnly = options?.activeOnly ?? true;
   const result = await db.query<{
     id: string;
     user_id: string;
@@ -165,22 +190,126 @@ export async function listAlertRules(db: DbPool | DbClient): Promise<AlertRule[]
     active: boolean;
     created_at: Date;
   }>(
-    `SELECT id, user_id, symbol, condition, threshold, active, created_at
-     FROM alert_rules
-     WHERE active = true`
+    activeOnly
+      ? `SELECT id, user_id, symbol, condition, threshold, active, created_at
+         FROM alert_rules
+         WHERE active = true
+         ORDER BY created_at DESC`
+      : `SELECT id, user_id, symbol, condition, threshold, active, created_at
+         FROM alert_rules
+         ORDER BY created_at DESC`
   );
 
+  return result.rows.map(mapAlertRule);
+}
+
+export async function insertAlertRule(
+  db: DbPool | DbClient,
+  rule: AlertRule
+): Promise<AlertRule> {
+  await db.query(
+    `INSERT INTO alert_rules (id, user_id, symbol, condition, threshold, active, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [
+      rule.id,
+      rule.userId,
+      rule.symbol,
+      rule.condition,
+      rule.threshold,
+      rule.active,
+      rule.createdAt,
+    ]
+  );
+  return rule;
+}
+
+export async function deactivateAlertRule(
+  db: DbPool | DbClient,
+  alertId: string
+): Promise<AlertRule | null> {
+  const result = await db.query<{
+    id: string;
+    user_id: string;
+    symbol: string;
+    condition: AlertRule["condition"];
+    threshold: string;
+    active: boolean;
+    created_at: Date;
+  }>(
+    `UPDATE alert_rules
+     SET active = FALSE
+     WHERE id = $1
+     RETURNING id, user_id, symbol, condition, threshold, active, created_at`,
+    [alertId]
+  );
+  const row = result.rows[0];
+  return row ? mapAlertRule(row) : null;
+}
+
+export async function listAlertTriggers(
+  db: DbPool | DbClient,
+  options?: { symbol?: string; limit?: number }
+): Promise<
+  Array<{
+    alertId: string;
+    userId: string;
+    symbol: string;
+    condition: string;
+    threshold: number;
+    price: number;
+    ts: string;
+  }>
+> {
+  const limit = Math.min(Math.max(1, Math.floor(options?.limit ?? 50)), 200);
+  const symbol = options?.symbol;
+  const result = symbol
+    ? await db.query<{
+        alert_id: string;
+        user_id: string;
+        symbol: string;
+        condition: string;
+        threshold: string;
+        price: string;
+        ts: Date;
+      }>(
+        `SELECT alert_id, user_id, symbol, condition, threshold, price, ts
+         FROM alert_triggers
+         WHERE symbol = $1
+         ORDER BY ts DESC
+         LIMIT $2`,
+        [symbol, limit]
+      )
+    : await db.query<{
+        alert_id: string;
+        user_id: string;
+        symbol: string;
+        condition: string;
+        threshold: string;
+        price: string;
+        ts: Date;
+      }>(
+        `SELECT alert_id, user_id, symbol, condition, threshold, price, ts
+         FROM alert_triggers
+         ORDER BY ts DESC
+         LIMIT $1`,
+        [limit]
+      );
+
   return result.rows.map((row) => ({
-    id: row.id,
+    alertId: row.alert_id,
     userId: row.user_id,
     symbol: row.symbol,
     condition: row.condition,
     threshold: Number(row.threshold),
-    active: row.active,
-    createdAt: row.created_at.toISOString(),
+    price: Number(row.price),
+    ts: row.ts.toISOString(),
   }));
 }
 
+/**
+ * Insert trigger; returns false if this (alert_id, ts) was already recorded
+ * (retry / redelivery safe).
+ */
 export async function insertAlertTrigger(
   db: DbPool | DbClient,
   trigger: {
@@ -192,10 +321,11 @@ export async function insertAlertTrigger(
     price: number;
     ts: string;
   }
-): Promise<void> {
-  await db.query(
+): Promise<boolean> {
+  const result = await db.query(
     `INSERT INTO alert_triggers (alert_id, user_id, symbol, condition, threshold, price, ts)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     ON CONFLICT (alert_id, ts) DO NOTHING`,
     [
       trigger.alertId,
       trigger.userId,
@@ -206,4 +336,5 @@ export async function insertAlertTrigger(
       trigger.ts,
     ]
   );
+  return (result.rowCount ?? 0) > 0;
 }

@@ -35,9 +35,20 @@ The suite drives `createProcessorPipeline` against real Postgres, Redis, and Kaf
 tick roll → DB bar + Redis last/open keys + pub/sub fan-out, open-bar restore,
 idle flush, and DB outage rejection.
 
+## Product / E2E additions
+
+- API supports alert create/disable, trigger history, and bar query validation.
+- Dashboard reconnects WebSocket with backoff and can manage alerts live.
+- Alert triggers dedupe on `(alert_id, ts)` so Kafka retries do not double-insert.
+- HTTP ingestion E2E: `apps/ingestion/src/e2e.integration.test.ts` (spawn ingestion+processor).
+
+```bash
+RUN_INTEGRATION=1 pnpm test:integration
+```
+
 ## Remaining gaps
 
-- End-to-end coverage through HTTP ingestion + WebSocket client (current tests hit the processor pipeline and Redis fan-out directly).
-- WebSocket reconnect handling in the dashboard and API query-limit validation.
-- Late-tick volume can inflate under tick redelivery into an already-closed bar.
-- Alert emit is not per-alert idempotent (no dedupe key); duplicates are possible after partial success.
+- Auth / multi-tenant access control.
+- Dashboard does not open a raw WebSocket assertion in automated tests (fan-out covered via Redis channels the WS layer uses).
+- Late-tick volume can still inflate under tick redelivery into an already-closed bar.
+- Image publish pipeline is validate-only (`docker.yml`), not a registry push.

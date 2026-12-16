@@ -13,6 +13,7 @@
     "@marketstream/database": "workspace:*",
     "@marketstream/logger": "workspace:*",
     "@marketstream/metrics": "workspace:*",
-    "@marketstream/redis": "workspace:*"
+    "@marketstream/redis": "workspace:*",
+    "@marketstream/schemas": "workspace:*"
   }
 }
