@@ -1,4 +1,4 @@
-.PHONY: install build infra-up infra-down apps-up apps-down apps-rebuild-ui apps-rebuild-ingestion apps-rebuild-pipeline apps-rebuild-simulator bootstrap test integration smoke smoke-apps smoke-ingest-gate drill-ingest-gate am-silence obs-recreate wait-ready reset-demo typecheck check
+.PHONY: install build infra-up infra-down apps-up apps-down apps-rebuild-ui apps-rebuild-ingestion apps-rebuild-pipeline apps-rebuild-simulator bootstrap test integration smoke smoke-apps smoke-ingest-gate drill-ingest-gate drill-am-silence am-silence obs-recreate wait-ready reset-demo typecheck check
 
 install:
 	pnpm install
@@ -50,6 +50,9 @@ smoke-ingest-gate:
 
 drill-ingest-gate:
 	pnpm drill:ingest-gate
+
+drill-am-silence:
+	pnpm drill:am-silence
 
 am-silence:
 	pnpm am:silence $(ARGS)
