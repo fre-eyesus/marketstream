@@ -58,6 +58,15 @@ export async function loadSession(
   }
 }
 
+/** Remaining Redis TTL for a session token; 0 if missing/expired. */
+export async function sessionExpiresIn(
+  redis: RedisClient,
+  token: string
+): Promise<number> {
+  const ttl = await redis.ttl(RedisKeys.authSession(token));
+  return ttl > 0 ? ttl : 0;
+}
+
 /** Sliding session expiry while the client remains active. */
 export async function touchSession(
   redis: RedisClient,

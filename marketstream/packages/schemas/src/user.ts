@@ -17,6 +17,11 @@ export const AuthSessionSchema = z.object({
   user: UserSchema,
 });
 
+export const AuthMeSchema = z.object({
+  user: UserSchema,
+  expiresIn: z.number().int().nonnegative(),
+});
+
 /** Seeded demo accounts (auth-lite, email-only login). */
 export const DEMO_USER_ID = "11111111-1111-1111-1111-111111111111";
 export const DEMO_USER_EMAIL = "demo@marketstream.local";
@@ -28,3 +33,4 @@ export const OBSERVER_USER_EMAIL = "observer@marketstream.local";
 export type User = z.infer<typeof UserSchema>;
 export type LoginInput = z.infer<typeof LoginInputSchema>;
 export type AuthSession = z.infer<typeof AuthSessionSchema>;
+export type AuthMe = z.infer<typeof AuthMeSchema>;

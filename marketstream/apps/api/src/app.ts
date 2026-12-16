@@ -42,6 +42,7 @@ import {
   createToken,
   loadSession,
   readBearerToken,
+  sessionExpiresIn,
   sessionToUser,
   storeSession,
   touchSession,
@@ -286,9 +287,15 @@ export function createApp(
       }
 
       if (req.method === "GET" && url.pathname === "/auth/me") {
+        const token = readBearerToken(req);
         const user = await requireUser(req, res, redis, tokenTtl);
-        if (!user) return;
-        sendJson(res, 200, user);
+        if (!user || !token) return;
+        // touchSession already refreshed TTL; report remaining seconds.
+        const expiresIn = await sessionExpiresIn(redis, token);
+        sendJson(res, 200, {
+          user,
+          expiresIn: expiresIn > 0 ? expiresIn : tokenTtl,
+        });
         return;
       }
 

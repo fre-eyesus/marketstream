@@ -66,9 +66,19 @@ type Props = {
 
 const TOKEN_KEY = "marketstream.authToken";
 
+function formatExpiresIn(seconds: number): string {
+  if (seconds <= 0) return "expired";
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
+  const hours = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+}
+
 export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [expiresIn, setExpiresIn] = useState<number | null>(null);
   const [loginEmail, setLoginEmail] = useState("demo@marketstream.local");
   const [connected, setConnected] = useState(false);
   const [ticks, setTicks] = useState<Record<string, Tick>>({});
@@ -150,6 +160,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   useEffect(() => {
     if (!token) {
       setUser(null);
+      setExpiresIn(null);
       setRules([]);
       return;
     }
@@ -163,17 +174,39 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
         if (!cancelled) {
           setToken(null);
           setUser(null);
+          setExpiresIn(null);
         }
         return;
       }
-      const me = (await res.json()) as User;
-      if (!cancelled) setUser(me);
+      const body = (await res.json()) as
+        | User
+        | { user: User; expiresIn?: number };
+      if (cancelled) return;
+      if ("user" in body && body.user) {
+        setUser(body.user);
+        setExpiresIn(
+          typeof body.expiresIn === "number" ? body.expiresIn : null
+        );
+      } else {
+        setUser(body as User);
+        setExpiresIn(null);
+      }
     }
     void loadMe().catch(() => undefined);
+    const refresh = window.setInterval(() => void loadMe().catch(() => undefined), 60_000);
     return () => {
       cancelled = true;
+      window.clearInterval(refresh);
     };
   }, [apiUrl, token]);
+
+  useEffect(() => {
+    if (expiresIn === null) return;
+    const timer = window.setInterval(() => {
+      setExpiresIn((prev) => (prev === null ? prev : Math.max(0, prev - 1)));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [expiresIn === null]);
 
   useEffect(() => {
     let socket: WebSocket | null = null;
@@ -316,11 +349,15 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       }
       const session = (await res.json()) as {
         token: string;
+        expiresIn?: number;
         user: User;
       };
       window.localStorage.setItem(TOKEN_KEY, session.token);
       setToken(session.token);
       setUser(session.user);
+      setExpiresIn(
+        typeof session.expiresIn === "number" ? session.expiresIn : null
+      );
       await refreshRules(session.token);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -342,6 +379,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       window.localStorage.removeItem(TOKEN_KEY);
       setToken(null);
       setUser(null);
+      setExpiresIn(null);
       setRules([]);
       setBusy(false);
     }
@@ -360,6 +398,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       window.localStorage.removeItem(TOKEN_KEY);
       setToken(null);
       setUser(null);
+      setExpiresIn(null);
       setRules([]);
       setBusy(false);
     }
@@ -451,6 +490,15 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
             <div>
               Signed in as <strong>{user.displayName}</strong>
               <span className="meta"> · {user.email}</span>
+              {expiresIn !== null && (
+                <span
+                  className="meta"
+                  title="Sliding session TTL refreshed on authenticated API calls"
+                >
+                  {" "}
+                  · session {formatExpiresIn(expiresIn)}
+                </span>
+              )}
             </div>
             <div className="auth-actions">
               <button
