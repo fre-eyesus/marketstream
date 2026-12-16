@@ -42,6 +42,8 @@ const pingIntervalMs = Math.max(
 
 async function main(): Promise<void> {
   const clients = new Set<ClientState>();
+  // Dedicated command client for readiness — subscriber-mode PING is not "PONG".
+  const redis = createRedisClient(config.REDIS_URL);
   const subscriber = createRedisClient(config.REDIS_URL);
 
   await subscribeJson(
@@ -93,7 +95,7 @@ async function main(): Promise<void> {
     }
     if (pathname === "/ready") {
       const report = await runReadinessChecks("websocket", [
-        { name: "redis", check: () => checkRedis(subscriber) },
+        { name: "redis", check: () => checkRedis(redis) },
       ]);
       res.writeHead(report.ok ? 200 : 503, {
         "Content-Type": "application/json",
@@ -199,7 +201,7 @@ async function main(): Promise<void> {
   const metricsPort = Number(process.env.WEBSOCKET_METRICS_PORT ?? 9104);
   startMetricsServer(metrics, metricsPort, {
     service: "websocket",
-    probes: [{ name: "redis", check: () => checkRedis(subscriber) }],
+    probes: [{ name: "redis", check: () => checkRedis(redis) }],
     healthExtras: () => ({ clients: clients.size }),
   });
   server.listen(config.WEBSOCKET_PORT, () => {
@@ -211,6 +213,7 @@ async function main(): Promise<void> {
     for (const client of clients) client.socket.close();
     wss.close();
     server.close();
+    redis.disconnect();
     subscriber.disconnect();
     process.exit(0);
   };
