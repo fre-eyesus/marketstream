@@ -5,6 +5,7 @@ Base URL: `http://localhost:3001`
 OpenAPI stub: [`openapi.yaml`](./openapi.yaml).
 
 Responses include `X-Request-Id` (echoed from the request header when provided).
+CORS exposes `X-Request-Id` (`Access-Control-Expose-Headers`) and allows it on requests.
 Mutating JSON bodies are capped (~64KB, `API_MAX_BODY_BYTES`); oversized → **413**.
 Mutating routes are rate-limited per client IP (`API_RATE_LIMIT_PER_SEC`, default 50/s) → **429**.
 

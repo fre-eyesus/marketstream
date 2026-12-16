@@ -94,7 +94,9 @@ function sendJson(
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers":
+      "Content-Type, Authorization, X-Request-Id",
+    "Access-Control-Expose-Headers": "X-Request-Id",
     ...extraHeaders,
   });
   res.end(JSON.stringify(body));
@@ -215,6 +217,7 @@ export function createApp(config: AppConfig): {
           res.writeHead(200, {
             "Content-Type": "application/yaml; charset=utf-8",
             "Access-Control-Allow-Origin": "*",
+            "Access-Control-Expose-Headers": "X-Request-Id",
             "Cache-Control": "public, max-age=60",
           });
           res.end(yaml);
