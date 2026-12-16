@@ -59,3 +59,4 @@ RUN_INTEGRATION=1 pnpm test:integration
 - Compose `--profile apps` builds/runs services locally; GHCR push runs on master via `.github/workflows/docker.yml`.
 - Platform gateway: API `GET /platform/ready` aggregates `PLATFORM_READY_URLS`.
 - WebSocket fan-out covered by `apps/websocket/src/fanout.integration.test.ts`.
+- Smoke: `pnpm smoke` (requires running services).
