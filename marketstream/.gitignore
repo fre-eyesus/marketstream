@@ -8,6 +8,11 @@ coverage/
 .env.local
 .env.*.local
 
+# Operator secrets (prefer absolute paths via env; never commit tokens)
+remote-write.secrets.yml
+*remote-write.secret.yml
+alertmanager.secrets.env
+
 *.log
 
 .DS_Store

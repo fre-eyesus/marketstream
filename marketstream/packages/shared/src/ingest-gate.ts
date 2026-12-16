@@ -49,8 +49,8 @@ export function isIpAllowed(
  * Returns null when neither header provides a token.
  */
 export function readIngestApiKey(headers: {
-  "x-api-key"?: string | string[];
-  authorization?: string | string[];
+  "x-api-key"?: string | string[] | undefined;
+  authorization?: string | string[] | undefined;
 }): string | null {
   const rawKey = headers["x-api-key"];
   const apiKey = Array.isArray(rawKey) ? rawKey[0] : rawKey;

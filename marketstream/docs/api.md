@@ -56,8 +56,8 @@ Ingestion (`http://localhost:3003`):
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/health` | Liveness |
-| GET | `/ready` | Kafka readiness |
+| GET | `/health` | Liveness; includes `apiKeyGate` / `ipAllowlistSize` (booleans/counts only) |
+| GET | `/ready` | Kafka readiness + same gate flags |
 | POST | `/ticks` | Accept a tick JSON body (`Content-Type: application/json`, max ~64KB, rate-limited per IP). Optional gates: `INGESTION_API_KEY` (`X-API-Key` or Bearer) and `INGESTION_IP_ALLOWLIST` (403 when denied). |
 
 WebSocket HTTP (`http://localhost:3002`): `/health`, `/ready` (Redis).
