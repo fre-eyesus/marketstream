@@ -81,6 +81,25 @@ Failed `/ready` → **503** with per-dependency `ok` / `latencyMs` / `error`.
 **Ingestion 401/403** — optional `INGESTION_API_KEY` / `INGESTION_IP_ALLOWLIST` gates. Empty
 disables each. Simulator and `pnpm benchmark` forward `INGESTION_API_KEY` as `X-API-Key`.
 
+### Exercise `INGESTION_API_KEY` (no secrets in git)
+
+Default Compose leaves the gate **off**. To drill locally without committing a key:
+
+```bash
+# Disposable shell-only key (never commit / never paste into .env.example):
+export INGESTION_API_KEY="drill-$(openssl rand -hex 8)"
+docker compose --profile apps up -d --force-recreate --no-deps --no-build ingestion simulator
+# Simulator reads the same env via compose interpolation when set before recreate.
+
+pnpm smoke:ingest-gate   # static hygiene + live 401/202 when gate is on
+# Tear down:
+unset INGESTION_API_KEY
+docker compose --profile apps up -d --force-recreate --no-deps --no-build ingestion simulator
+```
+
+`pnpm smoke:ingest-gate` never prints the key. With the gate off it only asserts
+unauthenticated POST still works plus docs/hygiene checks.
+
 **Duplicate bar volume** — should not happen after claim tables; check `marketstream_processor_tick_duplicates_total`.
 
 ## Backup / reset (destructive)
@@ -253,6 +272,9 @@ cp infrastructure/prometheus/remote-write.example.yml \
 export PROMETHEUS_REMOTE_WRITE_FILE=$HOME/.config/marketstream/remote-write.yml
 pnpm infra:up   # entrypoint merges overlay when remote_write: is present
 ```
+
+Optional Compose overlay (same mount, explicit `-f`):
+`infrastructure/prometheus/remote-write.overlay.compose.example.yml`.
 
 `infrastructure/prometheus/remote-write.local.yml` is a comment-only stub mounted
 by default. Do not commit tokens into the repo.

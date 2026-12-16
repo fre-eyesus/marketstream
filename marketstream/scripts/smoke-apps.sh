@@ -127,7 +127,12 @@ if [[ -n "$PROM_COMPOSE" ]] && ! printf '%s' "$PROM_COMPOSE" | grep -q 'remote-w
   echo "prometheus compose missing remote-write overlay mount" >&2
   exit 1
 fi
-echo "remote-write overlay entrypoint + stub ok"
+RW_OVERLAY="$ROOT/infrastructure/prometheus/remote-write.overlay.compose.example.yml"
+if [[ ! -f "$RW_OVERLAY" ]] || ! grep -q 'PROMETHEUS_REMOTE_WRITE_FILE' "$RW_OVERLAY"; then
+  echo "missing remote-write compose overlay example at $RW_OVERLAY" >&2
+  exit 1
+fi
+echo "remote-write overlay entrypoint + stub + compose example ok"
 
 echo "== Grafana platform SLI dashboard =="
 GF_DASH="$ROOT/infrastructure/grafana/dashboards/platform-sli.json"
@@ -228,6 +233,19 @@ if ! grep -q 'Refresh observability config mounts' "$RUNBOOK"; then
   exit 1
 fi
 echo "obs:recreate script + runbook ok"
+
+echo "== ingest gate smoke helper =="
+INGEST_GATE="$ROOT/scripts/smoke-ingest-gate.sh"
+if [[ ! -x "$INGEST_GATE" ]]; then
+  echo "smoke-ingest-gate missing or not executable: $INGEST_GATE" >&2
+  exit 1
+fi
+if ! grep -q 'smoke:ingest-gate' "$ROOT/package.json"; then
+  echo "package.json missing smoke:ingest-gate script" >&2
+  exit 1
+fi
+bash "$INGEST_GATE"
+echo "ingest gate smoke helper ok"
 
 if [[ "${SMOKE_REQUIRE_AM_WEBHOOK:-0}" == "1" ]]; then
   if [[ -z "${ALERTMANAGER_WEBHOOK_URL:-}" && -z "${ALERTMANAGER_SLACK_API_URL:-}" ]]; then

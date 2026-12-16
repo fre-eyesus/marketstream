@@ -1,0 +1,24 @@
+# Example Compose overlay for Prometheus remote_write.
+# Credentials stay OUT of git — this file only shows how to mount an external overlay.
+#
+# 1) Copy remote-write.example.yml outside the repo and fill url/auth:
+#      mkdir -p ~/.config/marketstream
+#      cp infrastructure/prometheus/remote-write.example.yml \
+#         ~/.config/marketstream/remote-write.yml
+#      $EDITOR ~/.config/marketstream/remote-write.yml
+#
+# 2) Either export the env (preferred — uses the existing volume mount):
+#      export PROMETHEUS_REMOTE_WRITE_FILE=$HOME/.config/marketstream/remote-write.yml
+#      pnpm infra:up
+#
+# 3) Or use this overlay (same effect, explicit mount):
+#      docker compose -f docker-compose.yml \
+#        -f infrastructure/prometheus/remote-write.overlay.compose.example.yml \
+#        up -d --force-recreate --no-deps prometheus
+#
+# Do not commit real tokens. The default remote-write.local.yml stub stays comment-only.
+
+services:
+  prometheus:
+    volumes:
+      - ${PROMETHEUS_REMOTE_WRITE_FILE:?set PROMETHEUS_REMOTE_WRITE_FILE to an absolute path outside the repo}:/etc/prometheus/remote-write.local.yml:ro
