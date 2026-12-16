@@ -40,15 +40,19 @@ scoped rebuild when only these fields are missing:
 
 ```bash
 pnpm apps:rebuild:ui         # build + recreate api + web only
-pnpm apps:rebuild:ingestion  # ingestion only
-pnpm apps:rebuild:pipeline   # ingestion + processor + websocket + alert-worker
+pnpm apps:rebuild:ingestion  # ingestion only (API key / rate-limit / rejects)
 pnpm apps:rebuild:simulator  # simulator only
+# Prefer the targets above. Only rebuild the heavy pipeline when processor,
+# websocket, or alert-worker images changed (ingestion is included there too):
+pnpm apps:rebuild:pipeline   # ingestion + processor + websocket + alert-worker
 # equivalent:
 # docker compose --profile apps build api web
 # docker compose --profile apps up -d --no-build api web
 curl -sf localhost:3001/meta | grep platformReadyColdStartRemainingSec
 # Optional CORS-free ingest reject totals (Compose sets PROMETHEUS_URL=http://prometheus:9090):
 curl -sf localhost:3001/meta | grep ingestRejectsByReason || true
+# Canonical reject-spike mute command (no rebuild needed):
+curl -sf localhost:3001/meta | grep rejectSpikeSilenceCmd || true
 ```
 
 Host-process alternative: `pnpm infra:up && pnpm bootstrap && pnpm dev:services`.

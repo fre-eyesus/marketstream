@@ -70,8 +70,10 @@ Check service readiness with `curl -s localhost:3001/ready`, or the whole stack 
 - `pnpm infra:up` / `infra:down` — Docker deps only
 - `pnpm apps:up` / `apps:down` — build and run all app containers (`--profile apps`), including bootstrap (topics/migrate/seed)
 - `pnpm apps:rebuild:ui` — rebuild/recreate only api + web (dashboard / cold-start fields)
-- `pnpm apps:rebuild:ingestion` / `apps:rebuild:pipeline` / `apps:rebuild:simulator` — scoped rebuilds without full `apps:up`
+- `pnpm apps:rebuild:ingestion` / `apps:rebuild:simulator` — scoped rebuilds without full `apps:up`
+- `pnpm apps:rebuild:pipeline` — only when processor / websocket / alert-worker changed (also rebuilds ingestion)
 - `pnpm drill:am-silence` — Alertmanager silence create→expire hygiene (no Slack secrets)
+- `pnpm drill:ingest-gate` — disposable `INGESTION_API_KEY` live gate-on drill (no secrets in git)
 - `pnpm topics` — create Kafka topics
 - `pnpm migrate` — Timescale schema
 - `pnpm seed` — demo instruments/user/alert

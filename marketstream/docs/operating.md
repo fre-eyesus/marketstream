@@ -27,8 +27,10 @@ Health:
 pnpm apps:up                 # builds images, bootstraps, starts services + simulator + web
 pnpm apps:rebuild:ui         # scoped api+web rebuild when only dashboard/meta fields are stale (~2m)
 pnpm apps:rebuild:ingestion  # ingestion only (API key / rate-limit / rejectsByReason)
-pnpm apps:rebuild:pipeline   # ingestion+processor+websocket+alert-worker
 pnpm apps:rebuild:simulator  # simulator only
+# Skip apps:rebuild:pipeline unless processor / websocket / alert-worker changed
+# (it also rebuilds ingestion — prefer apps:rebuild:ingestion for ingest-only work).
+pnpm apps:rebuild:pipeline   # ingestion+processor+websocket+alert-worker
 pnpm drill:ingest-gate       # disposable INGESTION_API_KEY live gate-on drill (no secrets in git)
 # DRILL_SKIP_SIMULATOR=1 pnpm drill:ingest-gate   # ingestion-only (CI nightly / lighter)
 pnpm drill:am-silence        # Alertmanager silence create→expire (no Slack secrets)
