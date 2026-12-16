@@ -3,21 +3,23 @@
 ## 0.1.0
 
 ### Pipeline
-- Durable open bars in Redis with idle flush and late-tick merge
+- Durable open bars in Redis with idle flush, late-tick merge, and open-bar TTL
 - Tick ingest + bar apply claims to survive Kafka redelivery without double volume
 - Alert trigger dedupe on `(alert_id, ts)` with duplicate skip metrics
+- Alert last-price edge keys expire; worker refreshes rule cache on an interval
 
 ### Product
-- Auth-lite email sessions with sliding TTL and owner-scoped alerts
+- Auth-lite email sessions with sliding TTL, logout, and logout-all
 - Seeded demo / trader / observer accounts
-- Dashboard: live WS, bars, tick history, platform ready status
+- Dashboard: live WS ticks/bars, tick history, platform ready status
 - API: `/ready`, `/platform/ready`, `/meta`, `/ticks/:symbol`, `GET /alerts/:id`
 - Default + seeded symbols include NVDA and META
 
 ### Ops
-- Compose `--profile apps` with bootstrap + service images (API/processor/web images verified)
+- Compose `--profile apps` with bootstrap, resource limits, and service images
 - GHCR publish workflow; CI integration job on master
-- Ingestion CORS, body size limits, per-IP rate limit
-- `pnpm smoke` / `make smoke` operator checks
-- Prometheus alert rules; API `X-Request-Id` + access logs
-- Simulator `SIM_SYMBOLS` override
+- Ingestion/API CORS, body size caps, per-IP rate limits
+- Simulator retries on 429/5xx; `SIM_SYMBOLS` override
+- `pnpm smoke` / `wait:ready` / Make targets
+- Prometheus alert rules; structured HTTP access logs + `X-Request-Id`
+- Docs: operating, ops-runbook, CONTRIBUTING, SECURITY, ADRs through 006
