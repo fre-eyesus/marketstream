@@ -36,6 +36,10 @@ const alertsFired = metrics.counter(
   "marketstream_alerts_triggered_total",
   "Alerts triggered"
 );
+const alertDuplicates = metrics.counter(
+  "marketstream_alerts_duplicate_total",
+  "Alert trigger inserts skipped as duplicates"
+);
 
 /** In-memory cache; Redis is source of truth across restarts. */
 const lastPrices = new Map<string, number>();
@@ -89,6 +93,7 @@ async function emitAlert(
     ts: event.ts,
   });
   if (!inserted) {
+    alertDuplicates.inc({ symbol: event.symbol });
     log.debug("Skipping duplicate alert trigger", {
       alertId: event.alertId,
       ts: event.ts,
