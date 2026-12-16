@@ -111,24 +111,39 @@ if [[ ! -f "$GF_DS" ]] || ! grep -q 'prometheus:9090' "$GF_DS"; then
 fi
 echo "grafana platform SLI dashboard + datasource ok"
 
-echo "== Alertmanager webhook template =="
+echo "== Alertmanager webhook / slack templates =="
 AM_TPL="$ROOT/infrastructure/prometheus/alertmanager-webhook.yml.tpl"
+AM_SLACK_TPL="$ROOT/infrastructure/prometheus/alertmanager-slack.yml.tpl"
 AM_ENTRY="$ROOT/infrastructure/docker/alertmanager-entrypoint.sh"
 if [[ ! -f "$AM_TPL" ]] || ! grep -q '__ALERTMANAGER_WEBHOOK_URL__' "$AM_TPL"; then
   echo "missing webhook template placeholder in $AM_TPL" >&2
   exit 1
 fi
+if [[ ! -f "$AM_SLACK_TPL" ]] || ! grep -q 'slack_configs:' "$AM_SLACK_TPL"; then
+  echo "missing slack_configs template in $AM_SLACK_TPL" >&2
+  exit 1
+fi
+for ph in __ALERTMANAGER_SLACK_API_URL__ __ALERTMANAGER_SLACK_CHANNEL__ __ALERTMANAGER_SLACK_USERNAME__; do
+  if ! grep -q "$ph" "$AM_SLACK_TPL"; then
+    echo "missing placeholder $ph in $AM_SLACK_TPL" >&2
+    exit 1
+  fi
+done
 if [[ ! -x "$AM_ENTRY" ]]; then
   echo "alertmanager entrypoint missing or not executable: $AM_ENTRY" >&2
   exit 1
 fi
-echo "webhook template + entrypoint ok"
+if ! grep -q 'ALERTMANAGER_SLACK_API_URL' "$AM_ENTRY"; then
+  echo "entrypoint missing Slack branch" >&2
+  exit 1
+fi
+echo "webhook + slack templates + entrypoint ok"
 if [[ "${SMOKE_REQUIRE_AM_WEBHOOK:-0}" == "1" ]]; then
-  if [[ -z "${ALERTMANAGER_WEBHOOK_URL:-}" ]]; then
-    echo "SMOKE_REQUIRE_AM_WEBHOOK=1 but ALERTMANAGER_WEBHOOK_URL is unset" >&2
+  if [[ -z "${ALERTMANAGER_WEBHOOK_URL:-}" && -z "${ALERTMANAGER_SLACK_API_URL:-}" ]]; then
+    echo "SMOKE_REQUIRE_AM_WEBHOOK=1 but neither ALERTMANAGER_SLACK_API_URL nor ALERTMANAGER_WEBHOOK_URL is set" >&2
     exit 1
   fi
-  echo "ALERTMANAGER_WEBHOOK_URL is set (notify profile gate)"
+  echo "Alertmanager notify URL is set (notify profile gate)"
 fi
 
 echo "== optional Prometheus / Alertmanager =="

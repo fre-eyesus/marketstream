@@ -73,7 +73,7 @@ API/processor/web Docker images build locally.
 - Auth-lite is email-only (no passwords/OAuth); tokens are opaque Redis sessions, not JWTs.
 - Single-node Compose is the reference deploy (see [ops-runbook.md](./ops-runbook.md)); no multi-region HA.
 - Alert previous-price advance is still at-least-once (duplicate Kafka alert emits possible if Redis publish succeeds after a crash mid-emit before price commit — DB trigger rows stay unique).
-- Alertmanager defaults to a **null receiver** (UI only); set `ALERTMANAGER_WEBHOOK_URL` for Slack/HTTP paging.
+- Alertmanager defaults to a **null receiver** (UI only); set `ALERTMANAGER_SLACK_API_URL` (native `slack_configs`) or `ALERTMANAGER_WEBHOOK_URL` for paging.
 - Host-process Prometheus scrapes use `host.docker.internal` (Compose `host-gateway`); compose-profile jobs scrape sibling service DNS and stay down when apps are not running.
 - Blackbox + recording rules cover `/platform/ready` HTTP SLI; Compose Grafana (`:3005`) provisions the Platform SLI dashboard. Long-term remote retention is still out of scope.
 - Dashboard countdowns `coldStartRemainingSec` from `/platform/ready` (seeded by `/meta`) while platform status is not ready.

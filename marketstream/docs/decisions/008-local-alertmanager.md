@@ -18,13 +18,14 @@ Prometheus `alerting.alertmanagers` at `alertmanager:9093`. Operators inspect
 firings at `http://localhost:9093`; `smoke:apps` asserts rules load and
 Prometheus lists the Alertmanager when both are healthy.
 
-When `ALERTMANAGER_WEBHOOK_URL` is set, the entrypoint
-(`infrastructure/docker/alertmanager-entrypoint.sh`) renders
-`alertmanager-webhook.yml.tpl` and routes all alerts to that HTTP webhook
-(Slack incoming webhook or any compatible sink). Unset keeps the null receiver.
+When `ALERTMANAGER_SLACK_API_URL` is set, the entrypoint renders
+`alertmanager-slack.yml.tpl` with native `slack_configs` (channel/username via
+`ALERTMANAGER_SLACK_CHANNEL` / `ALERTMANAGER_SLACK_USERNAME`). Otherwise, when
+`ALERTMANAGER_WEBHOOK_URL` is set, it renders `alertmanager-webhook.yml.tpl` for
+a generic HTTP webhook. Both unset keeps the null receiver.
 
 ## Consequences
 
-No pages leave the laptop until the env flag is set. Null routing remains the
-safe local default; staging/prod set the webhook URL (or replace the template
-with Slack/`pagerduty_configs` as needed).
+No pages leave the laptop until a notify env is set. Null routing remains the
+safe local default; staging/prod prefer Slack `slack_configs` (or a generic
+webhook / `pagerduty_configs` as needed).

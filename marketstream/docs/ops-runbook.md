@@ -70,19 +70,23 @@ Prometheus rules live in `infrastructure/prometheus/alerts.yml`. Each alert anno
 in the UI without external paging; Prometheus `alerting.alertmanagers` targets
 `alertmanager:9093`.
 
-### External paging (webhook / Slack)
+### External paging (Slack / webhook)
 
-Set `ALERTMANAGER_WEBHOOK_URL` (Slack incoming webhook or any HTTP POST sink) before
-bring-up. The Alertmanager entrypoint substitutes
-`infrastructure/prometheus/alertmanager-webhook.yml.tpl` and POSTs firings there;
-leave unset for the safe null receiver. Example:
+Prefer native Alertmanager `slack_configs` (channel + username) when paging Slack:
 
 ```bash
-export ALERTMANAGER_WEBHOOK_URL=https://hooks.slack.com/services/...
-pnpm infra:up   # or apps:up — recreates alertmanager to pick up the env
+export ALERTMANAGER_SLACK_API_URL=https://hooks.slack.com/services/...
+export ALERTMANAGER_SLACK_CHANNEL='#marketstream-alerts'   # optional
+export ALERTMANAGER_SLACK_USERNAME=MarketStream            # optional
+pnpm infra:up   # recreates alertmanager to pick up the env
 ```
 
-Gate: `SMOKE_REQUIRE_AM_WEBHOOK=1 pnpm smoke:apps` fails if the URL is unset.
+For a generic HTTP sink (or Slack without channel/username), set
+`ALERTMANAGER_WEBHOOK_URL` instead — entrypoint renders
+`alertmanager-webhook.yml.tpl`. Slack env wins when both are set. Leave both
+unset for the safe null receiver.
+
+Gate: `SMOKE_REQUIRE_AM_WEBHOOK=1 pnpm smoke:apps` fails if neither notify URL is set.
 
 ### MarketStreamServiceDown
 
