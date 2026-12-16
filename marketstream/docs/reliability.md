@@ -60,3 +60,4 @@ RUN_INTEGRATION=1 pnpm test:integration
 - Platform gateway: API `GET /platform/ready` aggregates `PLATFORM_READY_URLS`.
 - WebSocket fan-out covered by `apps/websocket/src/fanout.integration.test.ts`.
 - Smoke: `pnpm smoke` (requires running services).
+- Prometheus alert rules live in `infrastructure/prometheus/alerts.yml`.
