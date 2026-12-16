@@ -42,6 +42,7 @@ import {
 import {
   clearAllSessions,
   clearSession,
+  countUserSessions,
   createToken,
   loadSession,
   readBearerToken,
@@ -343,9 +344,11 @@ export function createApp(
         }
         const token = createToken();
         await storeSession(redis, token, user, tokenTtl);
+        const activeSessions = await countUserSessions(redis, user.id);
         sendJson(res, 200, {
           token,
           expiresIn: tokenTtl,
+          activeSessions,
           user,
         });
         return;
@@ -357,9 +360,11 @@ export function createApp(
         if (!user || !token) return;
         // touchSession already refreshed TTL; report remaining seconds.
         const expiresIn = await sessionExpiresIn(redis, token);
+        const activeSessions = await countUserSessions(redis, user.id);
         sendJson(res, 200, {
           user,
           expiresIn: expiresIn > 0 ? expiresIn : tokenTtl,
+          activeSessions,
         });
         return;
       }

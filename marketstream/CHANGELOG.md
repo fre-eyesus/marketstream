@@ -11,7 +11,7 @@
 
 ### Product
 - Auth-lite email sessions with sliding TTL, logout, and logout-all
-- `/auth/me` returns `{ user, expiresIn }`; dashboard shows a live session countdown
+- `/auth/me` returns `{ user, expiresIn, activeSessions }`; dashboard shows session countdown + device count
 - Seeded demo / trader / observer accounts
 - Dashboard: live WS ticks/bars, tick history, platform ready status, WS peer count
 - Dashboard: cold-start grace countdown; copy bearer token; degraded status shows failing deps

@@ -14,12 +14,14 @@ export const LoginInputSchema = z.object({
 export const AuthSessionSchema = z.object({
   token: z.string().min(1),
   expiresIn: z.number().int().positive(),
+  activeSessions: z.number().int().positive().optional(),
   user: UserSchema,
 });
 
 export const AuthMeSchema = z.object({
   user: UserSchema,
   expiresIn: z.number().int().nonnegative(),
+  activeSessions: z.number().int().nonnegative().optional(),
 });
 
 /** Seeded demo accounts (auth-lite, email-only login). */

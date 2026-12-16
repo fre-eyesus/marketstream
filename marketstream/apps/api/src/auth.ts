@@ -113,6 +113,34 @@ export async function clearAllSessions(
   return tokens.length;
 }
 
+/**
+ * Count live sessions for a user, pruning index members whose session keys expired.
+ */
+export async function countUserSessions(
+  redis: RedisClient,
+  userId: string
+): Promise<number> {
+  const indexKey = RedisKeys.authUserSessions(userId);
+  const tokens = await redis.smembers(indexKey);
+  if (tokens.length === 0) return 0;
+
+  const stale: string[] = [];
+  let alive = 0;
+  for (const token of tokens) {
+    const exists = await redis.exists(RedisKeys.authSession(token));
+    if (exists) alive += 1;
+    else stale.push(token);
+  }
+  if (stale.length > 0) {
+    const multi = redis.multi();
+    for (const token of stale) {
+      multi.srem(indexKey, token);
+    }
+    await multi.exec();
+  }
+  return alive;
+}
+
 export function sessionToUser(session: SessionRecord): User {
   return {
     id: session.userId,

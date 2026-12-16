@@ -17,8 +17,8 @@ with a sliding TTL refreshed on authenticated requests (`AUTH_TOKEN_TTL_SEC`).
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| POST | `/auth/login` | no | `{ "email": "demo@marketstream.local" }` → `{ token, expiresIn, user }` |
-| GET | `/auth/me` | bearer | `{ user, expiresIn }` (remaining sliding TTL seconds) |
+| POST | `/auth/login` | no | `{ "email": "demo@marketstream.local" }` → `{ token, expiresIn, activeSessions, user }` |
+| GET | `/auth/me` | bearer | `{ user, expiresIn, activeSessions }` (remaining sliding TTL + live session count) |
 | POST | `/auth/logout` | bearer | Invalidate token |
 | POST | `/auth/logout-all` | bearer | Revoke all sessions for the current user |
 

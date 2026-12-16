@@ -105,6 +105,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [expiresIn, setExpiresIn] = useState<number | null>(null);
+  const [activeSessions, setActiveSessions] = useState<number | null>(null);
   const [loginEmail, setLoginEmail] = useState("demo@marketstream.local");
   const [connected, setConnected] = useState(false);
   const [ticks, setTicks] = useState<Record<string, Tick>>({});
@@ -277,6 +278,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
     if (!token) {
       setUser(null);
       setExpiresIn(null);
+      setActiveSessions(null);
       setRules([]);
       return;
     }
@@ -291,21 +293,26 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
           setToken(null);
           setUser(null);
           setExpiresIn(null);
+          setActiveSessions(null);
         }
         return;
       }
       const body = (await res.json()) as
         | User
-        | { user: User; expiresIn?: number };
+        | { user: User; expiresIn?: number; activeSessions?: number };
       if (cancelled) return;
       if ("user" in body && body.user) {
         setUser(body.user);
         setExpiresIn(
           typeof body.expiresIn === "number" ? body.expiresIn : null
         );
+        setActiveSessions(
+          typeof body.activeSessions === "number" ? body.activeSessions : null
+        );
       } else {
         setUser(body as User);
         setExpiresIn(null);
+        setActiveSessions(null);
       }
     }
     void loadMe().catch(() => undefined);
@@ -476,6 +483,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       const session = (await res.json()) as {
         token: string;
         expiresIn?: number;
+        activeSessions?: number;
         user: User;
       };
       window.localStorage.setItem(TOKEN_KEY, session.token);
@@ -483,6 +491,11 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       setUser(session.user);
       setExpiresIn(
         typeof session.expiresIn === "number" ? session.expiresIn : null
+      );
+      setActiveSessions(
+        typeof session.activeSessions === "number"
+          ? session.activeSessions
+          : null
       );
       await refreshRules(session.token);
     } catch (err) {
@@ -506,6 +519,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       setToken(null);
       setUser(null);
       setExpiresIn(null);
+      setActiveSessions(null);
       setRules([]);
       setBusy(false);
     }
@@ -525,6 +539,7 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
       setToken(null);
       setUser(null);
       setExpiresIn(null);
+      setActiveSessions(null);
       setRules([]);
       setBusy(false);
     }
@@ -654,6 +669,16 @@ export function MarketDashboard({ instruments, apiUrl, wsUrl }: Props) {
                 >
                   {" "}
                   · session {formatExpiresIn(expiresIn)}
+                </span>
+              )}
+              {activeSessions !== null && (
+                <span
+                  className="meta"
+                  title="Live Redis sessions for this user (after pruning expired tokens)"
+                >
+                  {" "}
+                  · {activeSessions} active session
+                  {activeSessions === 1 ? "" : "s"}
                 </span>
               )}
             </div>

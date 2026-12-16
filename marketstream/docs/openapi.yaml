@@ -110,6 +110,9 @@ paths:
                   expiresIn:
                     type: integer
                     description: Sliding TTL seconds (`AUTH_TOKEN_TTL_SEC`)
+                  activeSessions:
+                    type: integer
+                    description: Live Redis sessions for this user after pruning expired index members
                   user:
                     $ref: "#/components/schemas/User"
         "400":
@@ -124,7 +127,7 @@ paths:
         - bearerAuth: []
       responses:
         "200":
-          description: User plus remaining `expiresIn` seconds
+          description: User plus remaining `expiresIn` seconds and `activeSessions`
           content:
             application/json:
               schema:
@@ -136,6 +139,9 @@ paths:
                   expiresIn:
                     type: integer
                     description: Seconds until Redis session key expires
+                  activeSessions:
+                    type: integer
+                    description: Live Redis sessions for this user after pruning expired index members
         "401":
           description: Unauthorized
   /auth/logout:
